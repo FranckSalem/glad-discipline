@@ -23,7 +23,7 @@ adb shell am start -n $P/.MainActivity; wait; adb pull /sdcard/o.mp4 essai/ouver
 vue 1-debut; toucher "Commencer un suivi"; toucher f-nom; adb shell input text Essai; toucher f-mt; adb shell input text 1000; adb shell input keyevent 4; sleep 1; toucher "Ouvrir le suivi"; sleep 1; vue 2-accueil
 toucher "Réglages"; toucher "Activer le partage"; vue 3-partage
 toucher f-depot; adb shell input text FranckSalem/glad-discipline; adb shell input keyevent 4; sleep 1; toucher f-jeton; adb shell input text github_pat_faux; adb shell input keyevent 4; sleep 1
-adb shell input swipe 500 1500 500 500; sleep 1; vue 4-cle; toucher "Activer"; sleep 6; vue 5-reponse
+adb shell input swipe 500 1500 500 500; sleep 1; vue 4-cle; toucher "Activer"; sleep 3; vue 5-notifs; toucher "Allow"; sleep 4; vue 5-reponse
 voir > essai/fin.xml; grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
 grep -q "fausse ou expir" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
 adb shell dumpsys jobscheduler | grep -c "$P/.Partage" | sed 's/^/tâches de synchronisation : /'
