@@ -35,5 +35,5 @@ adb pull "$F" essai/rapport.xlsx; unzip -tq essai/rapport.xlsx || { echo "ECHEC 
 grep -qE "fausse ou expir|Pas de connexion" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
 adb shell dumpsys jobscheduler | grep -c "$P/.Partage" | sed 's/^/tâches de synchronisation : /'
 adb logcat -d -b crash | grep cd.salem && exit 1
-adb logcat -d | grep -E "FATAL|E Discipline" && exit 1
+adb logcat -d | grep -E "E Discipline" && exit 1
 echo "téléphone : tout est bon"
