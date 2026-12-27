@@ -2,13 +2,20 @@
 # Essai sur un téléphone Android simulé : ouverture, démarrage, connexion à GitHub avec une fausse clé.
 set -u; mkdir -p essai; P=cd.salem.discipline
 vue() { adb exec-out screencap -p > "essai/$1.png"; }
+fin() {
+  # Petites images et textes dans le journal, pour relire l'essai sans télécharger
+  echo "TEXTES $(voir | grep -oE ' (text|package)="[^"]+"' | sort -u | tr '\n' ' ')"
+  ffmpeg -v error -i essai/ouverture.mp4 -vf "fps=2,scale=150:-1,tile=8x2" -frames:v 1 -y essai/film.jpg
+  for i in film echec 2-accueil 4-cle 5-reponse; do [ -f essai/$i.png ] && ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; [ -f essai/$i.jpg ] && echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done
+}
+trap fin EXIT
 voir() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml; }
 toucher() { for i in $(seq 12); do c=$(voir | python3 -c "
 import re,sys
 for m in re.finditer(r'<node [^>]*>',sys.stdin.read()):
     n=m.group(0); t=re.search(r' text=\"([^\"]*)\"',n).group(1)+'|'+re.search(r'content-desc=\"([^\"]*)\"',n).group(1)+'|'+re.search(r'resource-id=\"([^\"]*)\"',n).group(1)
     if sys.argv[1] in t:
-        a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n).group(1)))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break" "$1"); [ -n "$c" ] && { adb shell input tap $c; sleep 1; return 0; }; sleep 1; done; echo "ECHEC : « $1 » introuvable"; vue echec; adb logcat -d | grep -iE 'Discipline|chromium|AndroidRuntime' | tail -40; exit 1; }
+        a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n).group(1)))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break" "$1"); [ -n "$c" ] && { adb shell input tap $c; sleep 1; return 0; }; sleep 1; adb shell input keyevent 224; done; echo "ECHEC : « $1 » introuvable"; vue echec; adb logcat -d | grep -iE 'Discipline|chromium|AndroidRuntime' | tail -40; exit 1; }
 adb install Glad-Discipline.apk || exit 1
 adb shell am start -W -n $P/.MainActivity >/dev/null; adb shell am force-stop $P; sleep 2; adb logcat -c
 adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/o.mp4 & sleep 1.5
@@ -18,9 +25,6 @@ toucher "Réglages"; toucher "Activer le partage"; vue 3-partage
 toucher f-depot; adb shell input text FranckSalem/glad-discipline; adb shell input keyevent 4; sleep 1; toucher f-jeton; adb shell input text github_pat_faux; adb shell input keyevent 4; sleep 1
 adb shell input swipe 500 1500 500 500; sleep 1; vue 4-cle; toucher "Activer"; sleep 6; vue 5-reponse
 voir > essai/fin.xml; grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
-ffmpeg -v error -i essai/ouverture.mp4 -vf "fps=2,scale=150:-1,tile=8x2" -frames:v 1 -y essai/film.jpg
-# Petites images dans le journal, pour relire l'essai sans télécharger
-for i in film 2-accueil 4-cle 5-reponse; do [ -f essai/$i.jpg ] || ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done
 grep -q "fausse ou expir" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
 adb shell dumpsys jobscheduler | grep -c "$P/.Partage" | sed 's/^/tâches de synchronisation : /'
 adb logcat -d | grep -E "FATAL|E Discipline" && exit 1
