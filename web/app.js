@@ -85,7 +85,7 @@ P.accueil = () => {
   h += '</section>';
   const rendre = b.S.filter(s => s.st.aRendre);
   if (rendre.length) h += `<section><h2>Monnaie à remettre</h2><div class="carte">${rendre.map(s => `<button class="ligne" data-a="sanction" data-v="${s.id}"><div class="m"><b>${esc(nom(s.mid))}</b><small>${esc(s.motif)}</small></div><div class="d">${fc(s.st.aRendre)}</div></button>`).join('')}</div></section>`;
-  h += `<section><h2>Caisse des punitions</h2><div class="deux-n"><div class="carte"><b>${fc(b.caisse)}</b><small class="doux">gardés en francs</small></div><div class="carte"><b>${piles(b.piles)}</b><small class="doux">${b.piles > 1 ? 'reçues' : 'reçue'}</small></div></div></section>`;
+  h += `<section><h2>Caisse des punitions</h2><div class="deux-n"><div class="carte"><b>${fc(b.caisse)}</b><small class="doux">gardés en francs</small></div><div class="carte"><b>${piles(b.piles)}</b><small class="doux">${b.piles > 1 ? 'reçues' : 'reçue'}</small></div></div><button class="btn large" style="margin-top:10px" data-a="rapport">${ic('regles')}Rapport Excel</button></section>`;
   const proches = dus.filter(s => !s.st.retard).sort((x, y) => x.st.echeance < y.st.echeance ? -1 : 1).slice(0, 4);
   if (proches.length) h += `<section><h2>Prochaines échéances</h2><div class="carte">${proches.map(s => `<button class="ligne" data-a="sanction" data-v="${s.id}">${pileS(s)}<div class="m"><b>${esc(nom(s.mid))}</b><small>Avant la fin du ${jm(s.st.echeance)}</small></div><div class="d">${s.type === 'autre' ? esc(s.autre) : fc(s.st.reste)}</div></button>`).join('')}</div></section>`;
   return h;
@@ -97,7 +97,7 @@ P.sanctions = () => {
   return `<header><div class="top"><h1>Sanctions</h1>${chef() ? `<button class="rond" data-a="nouvelle" aria-label="Nouvelle sanction">${ic('plus')}</button>` : ''}</div></header><section>
   <div class="puces filtres">${Object.entries(T).map(([k, [t, f]]) => `<button class="puce ${k === filtre ? 'ici' : ''}" data-a="filtre" data-v="${k}">${t} ${l.filter(f).length}</button>`).join('')}</div>
   ${v.length ? `<div class="carte">${v.map(s => ligneS(s)).join('')}</div>` : vide('Rien ici', filtre === 'dues' ? 'Personne ne doit de punition en ce moment.' : 'Aucune sanction dans cette liste.')}
-  ${filtre === 'dues' && v.length ? `<button class="btn large" style="margin-top:6px" data-a="partager" data-v="dues">${ic('envoi')}Envoyer la liste au groupe</button>` : ''}</section>`;
+  ${filtre === 'dues' && v.length ? `<button class="btn large" style="margin-top:6px" data-a="partager" data-v="dues">${ic('envoi')}Envoyer la liste au groupe</button>` : ''}${l.length ? `<button class="btn large" style="margin-top:10px" data-a="rapport">${ic('regles')}Rapport Excel</button>` : ''}</section>`;
 };
 P.membres = () => {
   const b = C.bilan(R, auj()), l = membres();
@@ -111,7 +111,7 @@ P.regles = () => {
   return `<header><div class="top"><h1>Règlement</h1>${chef() ? `<button class="rond" data-a="fregle" aria-label="Ajouter une règle">${ic('plus')}</button>` : ''}</div></header>
   <section><h2>Prix de la pile alcaline ${chef() ? '<button class="lien" data-a="prix">Modifier</button>' : ''}</h2><div class="carte">${h.length ? h.slice(0, 4).map((p, i) => `<div class="ligne"><div class="m"><b>${fc(p.fc)}</b><small>${i ? 'Ancien prix' : 'Prix actuel'}, fixé le ${jmT(p.c)}${p.par ? ' par ' + esc(p.par) : ''}</small></div></div>`).join('') : '<p class="ligne doux">Pas encore fixé.</p>'}</div>
   <p class="doux" style="margin:0 4px">Une sanction garde le prix du jour où elle a été donnée.</p></section>
-  <section><h2>Punitions prévues</h2><div class="carte">${l.map(r => `<button class="ligne" ${chef() ? `data-a="fregle" data-v="${r.id}"` : ''}><div class="m"><b>${esc(r.titre)}</b><small>${r.art ? 'Article ' + esc(r.art) : 'Sans article'}${r.av ? ' · après ' + pl(r.av, 'avertissement') : ''}</small></div><div class="d">${r.type === 'libre' ? '<small>À fixer</small>' : esc(punition(r))}</div></button>`).join('')}</div></section>`;
+  <section><h2>Punitions prévues</h2>${chef() ? '<p class="doux" style="margin:-4px 4px 10px">Touchez une règle pour la modifier. Le + en haut en ajoute une. Les sanctions déjà données ne changent pas.</p>' : ''}<div class="carte">${l.map(r => `<button class="ligne" ${chef() ? `data-a="fregle" data-v="${r.id}"` : ''}><div class="m"><b>${esc(r.titre)}</b><small>${r.art ? 'Article ' + esc(r.art) : 'Sans article'}${r.av ? ' · après ' + pl(r.av, 'avertissement') : ''}</small></div><div class="d">${r.type === 'libre' ? '<small>À fixer</small>' : esc(punition(r))}</div></button>`).join('')}</div></section>`;
 };
 
 /* ---------- Feuilles ---------- */
@@ -191,6 +191,14 @@ f.reglages = () => tete('Réglages') + `<div class="carte"><div class="ligne"><d
   <div class="ligne"><div class="m"><b>Partage entre téléphones</b><small>${cf.jeton ? esc(cf.depot) : 'Pas encore activé'}</small>${etatSync.err ? `<small class="t-a">${esc(etatSync.err)}</small>` : etatSync.t ? `<small>À jour le ${jmT(etatSync.t)}</small>` : ''}</div>${cf.jeton ? '<button class="lien" data-a="sync">Actualiser</button>' : ''}</div></div>
   ${chef() ? cf.jeton ? '<button class="btn vif large" style="margin:4px 0 0" data-a="inviter">Inviter un téléphone</button><button class="btn large" style="margin-top:10px" data-a="fpartage">Modifier la clé GitHub</button>' : '<button class="btn vif large" style="margin:4px 0 0" data-a="fpartage">Activer le partage</button>' : ''}
   <div class="lab">Apparence</div>${puces('theme', [['auto', 'Comme le téléphone'], ['jour', 'Claire'], ['nuit', 'Sombre']])}<button class="coche ${cf.intro === false ? '' : 'ici'}" data-a="intro"><i>${ic('ok')}</i>Animation d'ouverture</button>`;
+f.rapport = () => {
+  const p = bornes(), ok = p[1] && (!p[0] || p[0] <= p[1]), x = ok ? Rapport.choisir(R, p[0], p[1], auj()) : null;
+  return tete('Rapport Excel') + `<div class="lab" style="margin-top:8px">Période</div>${puces('per', [['mois', 'Ce mois'], ['dernier', 'Mois dernier'], ['trois', '3 derniers mois'], ['annee', 'Cette année'], ['tout', 'Tout'], ['dates', 'Choisir les dates']])}
+  ${F.per === 'dates' ? `<div class="deux"><div>${champ('du', 'Du', `type="date" max="${auj()}"`)}</div><div>${champ('au', 'Au', `type="date" max="${auj()}"`)}</div></div>` : ''}
+  <div class="res" id="apercu">${apercu(x, p)}</div>${err()}<button class="btn vif large" data-a="okRapport" data-v="envoyer">${ic('envoi')}Envoyer le fichier</button><button class="btn large" style="margin-top:10px" data-a="okRapport" data-v="garder">Enregistrer sur le téléphone</button>`;
+};
+const bornes = () => F.per === 'dates' ? [F.du, F.au] : Rapport.periode(F.per, auj());
+const apercu = (x, p) => !x ? '<b>Dates à corriger</b><span class="doux">La date de début doit venir avant la date de fin.</span>' : `<b>${x.S.length ? pl(x.S.length, 'sanction') : 'Aucune sanction'}</b><span class="doux">${p[0] ? 'Du ' + jm(p[0]) + ' au ' + jm(p[1]) : "Depuis le début, jusqu'au " + jm(p[1])} : ${pl(x.P.filter(v => v.k === 'v').length, 'paiement')}, ${pl(x.A.length, 'avertissement')}.</span>`;
 f.fmoi = () => tete('Votre nom') + champ('nom', 'Affiché à côté de ce que vous enregistrez') + err() + '<button class="btn vif large" data-a="okMoi">Enregistrer</button>';
 f.fpartage = () => tete('Partage par GitHub') + `<ol><li>Sur la page des clés, choisissez « Only select repositories », puis le dépôt ci-dessous.</li><li>Dans les permissions, mettez « Contents » sur « Read and write », puis créez la clé.</li><li>Collez la clé ici.</li></ol><button class="btn large" style="margin-top:8px" data-a="lienCle">Ouvrir la page des clés GitHub</button>`
   + champ('depot', 'Dépôt', 'placeholder="FranckSalem/glad-discipline" autocapitalize="none" spellcheck="false"') + champ('jeton', 'Clé GitHub', `placeholder="${cf.jeton ? 'Laisser vide pour garder la clé actuelle' : 'github_pat_…'}" autocapitalize="none" spellcheck="false"`)
@@ -259,6 +267,11 @@ function punitionOk() {
 const A = {
   page: v => { page = v; dessiner(); scrollTo(0, 0); }, filtre: v => { filtre = v; dessiner(); }, fermer,
   reglages: () => feuille('reglages', { theme: cf.theme || 'auto' }),
+  rapport: () => feuille('rapport', { per: 'mois', du: Rapport.periode('mois', auj())[0], au: auj() }),
+  okRapport: v => {
+    const [du, au] = bornes(); if (!au || (F.per === 'dates' && !du) || du > au) return faute('Corrigez les dates.');
+    if (!Native.rapport(JSON.stringify(Rapport.classeur(R, du, au, auj(), cf.nom)), `Rapport discipline Glad ${du ? du + ' au ' : "jusqu'au ".replace("'", ' ')}${au}.xlsx`, v === 'envoyer')) toast("Le rapport n'a pas pu être préparé.");
+  },
   intro: () => { regler({ intro: cf.intro === false }); refaire(); },
   sync: () => { if (!cf.jeton) return chef() && A.fpartage(); synchroniser(); toast('Synchronisation…'); },
   choisir: (v, e) => { F[e.dataset.k] = v; F.err = ''; if (F.f === 'reglages') { regler({ theme: v }); theme(); dessiner(); } if (F.type === 'pile' && !F.qte) F.qte = 1; if (F.f === 'fregle' || F.f === 'sanction') { if (F.type === 'pile') F.qte = Math.min(F.qte, 99); } refaire(); },
@@ -358,7 +371,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'sheet') return fermer();
   const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b);
 });
-document.addEventListener('input', e => { const k = e.target.dataset.c; if (!k || !F) return; F[k] = e.target.value; if (F.f === 'payer' && k === 'mt') $('#res').innerHTML = resultat(); });
+document.addEventListener('input', e => { const k = e.target.dataset.c; if (!k || !F) return; F[k] = e.target.value; if (F.f === 'payer' && k === 'mt') $('#res').innerHTML = resultat(); if (F.f === 'rapport') { const p = bornes(); $('#apercu').innerHTML = apercu(p[0] && p[1] && p[0] <= p[1] ? Rapport.choisir(R, p[0], p[1], auj()) : null, p); } });
 const App = {
   theme, retour: () => { if (Ouverture.passer()) return true; if (!$('#sheet').hidden) { fermer(); return true; } if (!cf.nom && F && F.etape !== 'debut') { A.etape('debut'); return true; } if (cf.nom && page !== 'accueil') { A.page('accueil'); return true; } return false; },
   recharger: () => { lire(); if (cf.nom) dessiner(); }, revenir: () => { App.recharger(); theme(); synchroniser(); },

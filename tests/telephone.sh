@@ -6,7 +6,7 @@ fin() {
   # Petites images et textes dans le journal, pour relire l'essai sans télécharger
   echo "TEXTES $(voir | grep -oE ' (text|package)="[^"]+"' | sort -u | tr '\n' ' ')"
   ffmpeg -v error -i essai/ouverture.mp4 -vf "fps=2,scale=150:-1,tile=8x2" -frames:v 1 -y essai/film.jpg
-  for i in film echec 2-accueil 4-cle 5-reponse; do [ -f essai/$i.png ] && ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; [ -f essai/$i.jpg ] && echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done
+  for i in film echec 2-accueil 4-cle 5-reponse 6-enregistrer; do [ -f essai/$i.png ] && ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; [ -f essai/$i.jpg ] && echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done
 }
 trap fin EXIT
 voir() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml; }
@@ -24,7 +24,12 @@ vue 1-debut; toucher "Commencer un suivi"; toucher f-nom; adb shell input text E
 toucher "Réglages"; toucher "Activer le partage"; vue 3-partage
 toucher f-jeton; adb shell input text github_pat_faux; adb shell input keyevent 4; sleep 1
 adb shell input swipe 500 1500 500 500; sleep 1; vue 4-cle; toucher "Activer"; sleep 3; vue 5-notifs; toucher "Allow|"; sleep 4; vue 5-reponse
-voir > essai/fin.xml; grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
+voir > essai/fin.xml
+# Rapport Excel : enregistré par l'écran d'Android, puis relu
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 14; toucher "Rapport Excel"; adb shell input swipe 500 1700 500 700; sleep 1; toucher "Enregistrer sur le"; sleep 4; vue 6-enregistrer; toucher "SAVE|"; sleep 4
+F=$(adb shell find /sdcard/Download /sdcard/Documents -name "'*.xlsx'" 2>/dev/null | head -1 | tr -d '\r'); echo "rapport : $F"
+adb exec-out cat "'$F'" > essai/rapport.xlsx; unzip -tq essai/rapport.xlsx || { echo "ECHEC : rapport illisible"; exit 1; }
+ grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
 grep -q "fausse ou expir" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
 adb shell dumpsys jobscheduler | grep -c "$P/.Partage" | sed 's/^/tâches de synchronisation : /'
 adb logcat -d | grep -E "FATAL|E Discipline" && exit 1

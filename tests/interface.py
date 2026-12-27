@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 R = pathlib.Path(__file__).resolve().parent.parent; O = R/'build/ecrans'; O.mkdir(parents=True, exist_ok=True)
 SHIM = """window.J=[];window.Native={fiches:()=>localStorage.f||'{}',config:()=>localStorage.c||'{}',ajouter:s=>{const f=JSON.parse(localStorage.f||'{}');Object.assign(f,JSON.parse(s));localStorage.f=JSON.stringify(f);return true},
 regler:s=>{localStorage.c=s;return true},synchroniser:()=>setTimeout(()=>App.synchro({ok:true,neuf:0}),50),inviter:r=>'GLADINV1.abc.def-'+r,ouvrirInvitation:(c,p)=>p==='bon'?JSON.stringify({depot:'a/b',jeton:'github_pat_x',role:'caisse'}):'passe',
-sombre:()=>false,notifs(){},partager:(t,w)=>J.push(t),copier(){},lien:u=>J.push(u),barres(){}};"""
+rapport:(s,n,e)=>{J.push(n+' '+e);window.SPEC=s;return true},sombre:()=>false,notifs(){},partager:(t,w)=>J.push(t),copier(){},lien:u=>J.push(u),barres(){}};"""
 bad = []
 def ok(n, c): print('OK   ' if c else 'ECHEC', n); c or bad.append(n)
 with sync_playwright() as p:
@@ -48,6 +48,9 @@ with sync_playwright() as p:
     act('sanction', g.evaluate("dettes('m01')[0].id")); act('payerCelle'); a('[data-k=type][data-v=pile]'); a('[data-k=n][data-v="1"]'); a('[data-k=n][data-v="1"]'); ok('2 piles soldent', 'bon' in txt('#res b')); shot('14-piles'); act('okPayer')
     act('filtre', 'payees'); act('sanction', g.evaluate("V('s').find(s=>s.mid=='m00').id")); shot('15-detail'); act('rendre'); ok('monnaie remise', g.evaluate("C.bilan(R,auj()).aRendre") == 0)
     act('annuler'); g.fill('#f-raison', 'Erreur de personne'); shot('16-annuler'); act('okAnnuler'); ok('annulée : 2 000 à remettre', g.evaluate("C.bilan(R,auj()).aRendre") == 2000)
+    act('page', 'accueil', 'nav'); act('rapport'); ok('ce mois : 4 sanctions', '4 sanctions' in txt('#apercu b')); shot('27-rapport')
+    act('choisir', 'dernier'); ok('mois dernier vide', 'Aucune' in txt('#apercu b')); act('choisir', 'dates'); g.fill('#f-du', '2026-12-01'); g.fill('#f-au', '2026-12-05'); ok('dates au choix', '1 sanction' in txt('#apercu b')); shot('28-rapport-dates')
+    act('okRapport', 'envoyer'); ok('nom du fichier', g.evaluate("J.at(-1)") == 'Rapport discipline Glad 2026-12-01 au 2026-12-05.xlsx true'); act('choisir', 'tout'); act('okRapport', 'garder'); (O.parent/'rapport.json').write_text(g.evaluate("SPEC")); act('fermer')
     act('page', 'membres', 'nav'); shot('17-membres'); act('membre', 'm03'); shot('18-membre'); act('fmembre', 'm03'); act('retirerMembre'); ok('retrait refusé si dette', 'attente' in txt('.err')); g.fill('#f-nom', 'Sr Anne D.'); act('okMembre'); ok('nom modifié', g.evaluate("nom('m03')") == 'Sr Anne D.')
     act('fmembre'); g.fill('#f-nom', 'Fr Nouveau'); act('okMembre'); ok('membre ajouté', g.evaluate("membres().length") == 5)
     act('page', 'regles', 'nav'); act('fregle', 'r01'); shot('19-regle'); act('fermer')

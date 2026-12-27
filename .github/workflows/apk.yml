@@ -15,9 +15,9 @@ jobs:
         env:
           CLE_GITHUB: ${{ github.token }}
         run: |
-          node tests/calcul.test.js
+          node tests/calcul.test.js && node tests/rapport.test.js
           J=/usr/share/java/com.android.json.jar; mkdir /tmp/t
-          javac -encoding UTF-8 -cp $J -d /tmp/t src/cd/salem/discipline/{Coffre,Synchro}.java tests/*.java
+          javac -encoding UTF-8 -cp $J -d /tmp/t src/cd/salem/discipline/{Coffre,Synchro,Classeur}.java tests/*.java
           java -cp /tmp/t:$J cd.salem.discipline.SynchroTest
           B=essai-${{ github.run_id }}; r=0
           java -cp /tmp/t:$J cd.salem.discipline.VraiGitHub "$GITHUB_REPOSITORY" "$CLE_GITHUB" $B || r=1
