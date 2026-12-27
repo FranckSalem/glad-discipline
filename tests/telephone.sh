@@ -17,6 +17,7 @@ for m in re.finditer(r'<node [^>]*>',sys.stdin.read()):
     n=m.group(0); t=re.search(r' text=\"([^\"]*)\"',n).group(1)+'|'+re.search(r'content-desc=\"([^\"]*)\"',n).group(1)+'|'+re.search(r'resource-id=\"([^\"]*)\"',n).group(1)
     if sys.argv[1] in t:
         a=list(map(int,re.findall(r'\d+',re.search(r'bounds=\"([^\"]*)\"',n).group(1)))); print((a[0]+a[2])//2,(a[1]+a[3])//2); break" "$1"); [ -n "$c" ] && { adb shell input tap $c; sleep 1; return 0; }; sleep 1; adb shell input keyevent 224; done; echo "ECHEC : « $1 » introuvable"; vue echec; adb logcat -d | grep -iE 'Discipline|chromium|AndroidRuntime' | tail -40; exit 1; }
+adb shell settings put global hide_error_dialogs 1; sleep 20
 adb install Glad-Discipline.apk || exit 1
 adb shell am start -W -n $P/.MainActivity >/dev/null; adb shell am force-stop $P; sleep 2; adb logcat -c
 adb shell screenrecord --time-limit 12 --bit-rate 4000000 /sdcard/o.mp4 & sleep 1.5
