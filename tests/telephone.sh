@@ -8,7 +8,8 @@ fin() {
   ffmpeg -v error -i essai/ouverture.mp4 -vf "fps=2,scale=150:-1,tile=8x2" -frames:v 1 -y essai/film.jpg
   for i in film echec 2-accueil 4-cle 5-reponse 6-enregistrer; do [ -f essai/$i.png ] && ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; [ -f essai/$i.jpg ] && echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done
 }
-trap fin EXIT
+journal() { adb logcat -d -b all | grep -E 'cd\.salem|am_crash|am_anr|am_proc_died|wm_set_resumed|wm_finish|wm_task_to_back|wm_pause|lowmemorykiller|crash_dump|Renderer' | cut -c1-230 | tail -70 | sed 's/^/JOURNAL /'; }
+trap 'fin; journal' EXIT
 voir() { adb shell uiautomator dump /sdcard/v.xml >/dev/null 2>&1; adb shell cat /sdcard/v.xml; }
 toucher() { for i in $(seq 12); do c=$(voir | python3 -c "
 import re,sys
