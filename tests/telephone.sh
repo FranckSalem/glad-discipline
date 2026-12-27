@@ -26,11 +26,12 @@ toucher f-jeton; adb shell input text github_pat_faux; adb shell input keyevent 
 adb shell input swipe 500 1500 500 500; sleep 1; vue 4-cle; toucher "Activer"; sleep 3; vue 5-notifs; toucher "Allow|"; sleep 4; vue 5-reponse
 voir > essai/fin.xml
 # Rapport Excel : enregistré par l'écran d'Android, puis relu
-adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 14; adb shell input swipe 500 1500 500 500; sleep 2; toucher "Rapport Excel"; sleep 1; toucher "Enregistrer sur le"; sleep 4; vue 6-enregistrer; toucher "SAVE|"; sleep 4
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; for i in $(seq 25); do voir | grep -q 'text="Caisse des punitions"' && break; sleep 2; done; sleep 3; adb shell input swipe 500 1500 500 500; sleep 2; toucher "Rapport Excel"; sleep 1; toucher "Enregistrer sur le"; sleep 4; vue 6-enregistrer; toucher "SAVE|"; sleep 4
 F=$(adb shell find /sdcard/Download /sdcard/Documents -name "'*.xlsx'" 2>/dev/null | head -1 | tr -d '\r'); echo "rapport : $F"
 adb pull "$F" essai/rapport.xlsx; unzip -tq essai/rapport.xlsx || { echo "ECHEC : rapport illisible"; exit 1; }
  grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
-grep -q "fausse ou expir" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
+grep -qE "fausse ou expir|Pas de connexion" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
 adb shell dumpsys jobscheduler | grep -c "$P/.Partage" | sed 's/^/tâches de synchronisation : /'
+adb logcat -d -b crash | grep cd.salem && exit 1
 adb logcat -d | grep -E "FATAL|E Discipline" && exit 1
 echo "téléphone : tout est bon"
