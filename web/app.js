@@ -192,7 +192,7 @@ f.reglages = () => tete('Réglages') + `<div class="carte"><div class="ligne"><d
   ${chef() ? cf.jeton ? '<button class="btn vif large" style="margin:4px 0 0" data-a="inviter">Inviter un téléphone</button><button class="btn large" style="margin-top:10px" data-a="fpartage">Modifier la clé GitHub</button>' : '<button class="btn vif large" style="margin:4px 0 0" data-a="fpartage">Activer le partage</button>' : ''}
   <div class="lab">Apparence</div>${puces('theme', [['auto', 'Comme le téléphone'], ['jour', 'Claire'], ['nuit', 'Sombre']])}<button class="coche ${cf.intro === false ? '' : 'ici'}" data-a="intro"><i>${ic('ok')}</i>Animation d'ouverture</button>`;
 f.fmoi = () => tete('Votre nom') + champ('nom', 'Affiché à côté de ce que vous enregistrez') + err() + '<button class="btn vif large" data-a="okMoi">Enregistrer</button>';
-f.fpartage = () => tete('Partage par GitHub') + `<ol><li>Créez le dépôt public avec un fichier README.</li><li>Créez une clé limitée à ce dépôt, avec « Contents : Read and write ».</li><li>Collez la clé ici.</li></ol><button class="btn large" style="margin-top:8px" data-a="lienCle">Ouvrir la page des clés GitHub</button>`
+f.fpartage = () => tete('Partage par GitHub') + `<ol><li>Sur la page des clés, choisissez « Only select repositories », puis le dépôt ci-dessous.</li><li>Dans les permissions, mettez « Contents » sur « Read and write », puis créez la clé.</li><li>Collez la clé ici.</li></ol><button class="btn large" style="margin-top:8px" data-a="lienCle">Ouvrir la page des clés GitHub</button>`
   + champ('depot', 'Dépôt', 'placeholder="FranckSalem/glad-discipline" autocapitalize="none" spellcheck="false"') + champ('jeton', 'Clé GitHub', `placeholder="${cf.jeton ? 'Laisser vide pour garder la clé actuelle' : 'github_pat_…'}" autocapitalize="none" spellcheck="false"`)
   + `<div class="lab">Mot de passe du groupe</div><div class="code">${esc(F.passe)}</div><p class="doux" style="margin-top:8px">Notez-le : sans lui, personne ne peut lire les données du dépôt, même vous.</p>${cf.jeton ? '' : '<button class="lien" data-a="passeExistant">Ce dépôt a déjà un mot de passe</button>'}${F.ancien ? champ('passe', 'Mot de passe existant', 'autocapitalize="none" spellcheck="false"') : ''}${err()}<button class="btn vif large" data-a="okPartage">Activer</button>`;
 f.inviter = () => tete('Inviter un téléphone') + `<div class="lab">Cette personne pourra</div>${puces('role', [['chef', 'Tout gérer'], ['caisse', 'Encaisser seulement']])}
@@ -325,7 +325,7 @@ const A = {
   okPrix: () => { const n = entier(F.mt); if (!n) return faute('Écrivez le prix en francs.'); if (n === C.prix(R)) return fermer(); if (poser({ [uid('p')]: { k: 'p', fc: n } })) { fermer(); toast('Nouveau prix : ' + fc(n) + '.'); } },
   partager: v => Native.partager(message(v), true),
   fmoi: () => feuille('fmoi', { nom: cf.nom }), okMoi: () => { if (!F.nom.trim()) return faute('Écrivez votre nom.'); regler({ nom: F.nom.trim() }); fermer(); },
-  fpartage: () => feuille('fpartage', { depot: cf.depot || '', jeton: '', passe: cf.passe || motDePasse() }),
+  fpartage: () => feuille('fpartage', { depot: cf.depot || 'FranckSalem/glad-discipline', jeton: '', passe: cf.passe || motDePasse() }),
   passeExistant: () => { F.ancien = true; F.passe = ''; refaire(); },
   lienCle: () => Native.lien('https://github.com/settings/personal-access-tokens/new?name=Glad%20Discipline&contents=write'),
   okPartage: () => {

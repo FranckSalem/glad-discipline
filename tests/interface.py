@@ -52,7 +52,7 @@ with sync_playwright() as p:
     act('fmembre'); g.fill('#f-nom', 'Fr Nouveau'); act('okMembre'); ok('membre ajouté', g.evaluate("membres().length") == 5)
     act('page', 'regles', 'nav'); act('fregle', 'r01'); shot('19-regle'); act('fermer')
     act('page', 'accueil', 'nav'); act('partager', 'bloques'); act('reglages'); shot('20-reglages'); act('fpartage'); shot('21-partage')
-    mp = g.evaluate("F.passe"); ok('mot de passe solide ' + mp, len(mp) == 24); act('okPartage'); ok('dépôt exigé', 'dépôt' in txt('.err'))
+    mp = g.evaluate("F.passe"); ok('mot de passe solide ' + mp, len(mp) == 24); act('okPartage'); ok('clé exigée', 'clé' in txt('.err'))
     g.fill('#f-depot', 'https://github.com/FranckSalem/glad-discipline'); g.fill('#f-jeton', 'github_pat_abc'); act('okPartage'); g.clock.run_for(200); shot('22-partage-ok'); ok('dépôt nettoyé', g.evaluate("cf.depot") == 'FranckSalem/glad-discipline')
     act('inviter'); shot('23-inviter'); act('envoyerCode'); ok('code envoyé sans mot de passe', 'GLADINV1' in g.evaluate("J.at(-1)") and mp not in g.evaluate("J.at(-1)")); act('fermer')
     g.evaluate("A.reglages()"); a('[data-k=theme][data-v=nuit]'); act('fermer'); shot('24-nuit'); act('payer'); shot('25-nuit-payer'); act('fermer')
