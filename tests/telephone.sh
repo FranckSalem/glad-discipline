@@ -26,7 +26,7 @@ toucher f-jeton; adb shell input text github_pat_faux; adb shell input keyevent 
 adb shell input swipe 500 1500 500 500; sleep 1; vue 4-cle; toucher "Activer"; sleep 3; vue 5-notifs; toucher "Allow|"; sleep 4; vue 5-reponse
 voir > essai/fin.xml
 # Rapport Excel : enregistré par l'écran d'Android, puis relu
-adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 14; toucher "Rapport Excel"; adb shell input swipe 500 1700 500 700; sleep 1; toucher "Enregistrer sur le"; sleep 4; vue 6-enregistrer; toucher "SAVE|"; sleep 4
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; sleep 14; adb shell input swipe 500 1500 500 500; sleep 2; toucher "Rapport Excel"; sleep 1; toucher "Enregistrer sur le"; sleep 4; vue 6-enregistrer; toucher "SAVE|"; sleep 4
 F=$(adb shell find /sdcard/Download /sdcard/Documents -name "'*.xlsx'" 2>/dev/null | head -1 | tr -d '\r'); echo "rapport : $F"
 adb exec-out cat "'$F'" > essai/rapport.xlsx; unzip -tq essai/rapport.xlsx || { echo "ECHEC : rapport illisible"; exit 1; }
  grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
