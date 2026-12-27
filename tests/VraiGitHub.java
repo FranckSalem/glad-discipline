@@ -12,7 +12,10 @@ public class VraiGitHub {
     JSONObject m = new JSONObject().put("s2", new JSONObject().put("k", "s").put("u", 6));
     Synchro.fusionner(m, y.lancer(m).distant);
     if (m.length() != 2) throw new Exception("réception");
-    if (x.lancer(l).distant.length() != 2) throw new Exception("retour");
+    // GitHub montre parfois une écriture récente avec quelques secondes de retard : l'application relit chaque minute.
+    int n = 0;
+    for (int i = 0; i < 10 && n != 2; i++) { if (i > 0) Thread.sleep(3000); n = x.lancer(l).distant.length(); }
+    if (n != 2) throw new Exception("retour");
     System.out.println("OK : création de la branche, envoi, réception");
   }
 }
