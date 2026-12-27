@@ -1,0 +1,112 @@
+package cd.salem.discipline;
+
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ClipData;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.Intent;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.view.View;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+  private static MainActivity vive;
+  private WebView web;
+  private boolean pret;
+
+  @Override protected void onCreate(Bundle b) {
+    super.onCreate(b);
+    web = new WebView(this);
+    web.setBackgroundColor(0xFF000000);
+    web.getSettings().setJavaScriptEnabled(true);
+    web.getSettings().setTextZoom(100);
+    web.setOverScrollMode(View.OVER_SCROLL_NEVER);
+    web.addJavascriptInterface(new Pont(), "Native");
+    web.setWebViewClient(new WebViewClient() {
+      @Override public void onPageFinished(WebView v, String u) { pret = true; }
+      @Override public boolean shouldOverrideUrlLoading(WebView v, String u) { return true; }
+    });
+    setContentView(web);
+    web.loadUrl("file:///android_asset/index.html");
+    vive = this;
+    Partage.programmer(this);
+  }
+
+  @Override protected void onResume() { super.onResume(); vive = this; js("App.revenir()"); }
+  @Override protected void onDestroy() { if (vive == this) vive = null; super.onDestroy(); }
+  @Override public void onConfigurationChanged(android.content.res.Configuration n) { super.onConfigurationChanged(n); js("App.theme()"); }
+  @Override public void onBackPressed() {
+    web.evaluateJavascript("App.retour()", new android.webkit.ValueCallback<String>() {
+      public void onReceiveValue(String v) { if (!"true".equals(v)) moveTaskToBack(true); }
+    });
+  }
+
+  private void js(final String code) {
+    runOnUiThread(new Runnable() { public void run() { if (pret) web.evaluateJavascript(code, null); } });
+  }
+  static void change() { MainActivity m = vive; if (m != null) m.js("App.recharger()"); }
+
+  final class Pont {
+    @JavascriptInterface public String fiches() throws Exception { return Magasin.lire(MainActivity.this, "fiches.json").toString(); }
+    @JavascriptInterface public String config() throws Exception { return Magasin.lire(MainActivity.this, "config.json").toString(); }
+
+    @JavascriptInterface public boolean ajouter(String fiches) {
+      try { Magasin.ajouter(MainActivity.this, new JSONObject(fiches)); return true; }
+      catch (Exception e) { android.util.Log.e("Discipline", "ajouter", e); return false; }
+    }
+    @JavascriptInterface public boolean regler(String config) {
+      try { Magasin.ecrire(MainActivity.this, "config.json", new JSONObject(config)); return true; }
+      catch (Exception e) { android.util.Log.e("Discipline", "regler", e); return false; }
+    }
+
+    @JavascriptInterface public void synchroniser() {
+      new Thread(new Runnable() { public void run() { js("App.synchro(" + Partage.lancer(MainActivity.this, false) + ")"); } }).start();
+    }
+
+    /** Le code d'invitation contient la clé GitHub, chiffrée avec le mot de passe du groupe. */
+    @JavascriptInterface public String inviter(String role) {
+      try {
+        JSONObject c = Magasin.lire(MainActivity.this, "config.json");
+        String o = new JSONObject().put("depot", c.getString("depot")).put("jeton", c.getString("jeton")).put("role", role).toString();
+        return Coffre.fermer(Synchro.INVITE, o, c.getString("passe"), Coffre.hasard(16));
+      } catch (Exception e) { android.util.Log.e("Discipline", "inviter", e); return ""; }
+    }
+    @JavascriptInterface public String ouvrirInvitation(String code, String passe) {
+      try { return Coffre.ouvrir(Synchro.INVITE, code.replaceAll("\\s", ""), passe); }
+      catch (Coffre.MauvaisPasse e) { return "passe"; } catch (Exception e) { return "code"; }
+    }
+
+    @JavascriptInterface public boolean sombre() { return (getResources().getConfiguration().uiMode & 0x30) == 0x20; }
+
+    @JavascriptInterface public void notifs() {
+      if (Build.VERSION.SDK_INT >= 33) runOnUiThread(new Runnable() { public void run() {
+        requestPermissions(new String[] {"android.permission.POST_NOTIFICATIONS"}, 1); }});
+    }
+
+    @JavascriptInterface public void partager(String texte, boolean whatsapp) {
+      Intent s = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, texte);
+      if (whatsapp) for (String p : new String[] {"com.whatsapp", "com.whatsapp.w4b"})
+        try { startActivity(new Intent(s).setPackage(p)); return; } catch (ActivityNotFoundException e) { }
+      ouvrir(Intent.createChooser(s, "Envoyer"));
+    }
+    @JavascriptInterface public void copier(final String t) {
+      runOnUiThread(new Runnable() { public void run() {
+        ((ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("Glad", t)); }});
+    }
+    @JavascriptInterface public void lien(String u) { if (u.startsWith("https://")) ouvrir(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); }
+
+    @JavascriptInterface public void barres(final String nav, final boolean clair) {
+      runOnUiThread(new Runnable() { public void run() {
+        getWindow().setNavigationBarColor(android.graphics.Color.parseColor(nav));
+        getWindow().getDecorView().setSystemUiVisibility(clair ? 0x10 : 0); }});
+    }
+  }
+
+  private void ouvrir(Intent i) { try { startActivity(i); } catch (Exception e) { android.util.Log.e("Discipline", "ouvrir", e); } }
+}

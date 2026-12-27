@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <string name="app_name">Glad Discipline</string>
+  <color name="fond">#000000</color>
+  <color name="icone">#0D0D0D</color>
+  <!-- Remplacés par les attributs d'Android 12 dans outils/ouverture.py -->
+  <attr name="aaFond" format="color"/>
+  <attr name="abIcone" format="reference"/>
+  <style name="App" parent="@android:style/Theme.Material.NoActionBar">
+    <item name="android:windowBackground">@color/fond</item>
+    <item name="android:statusBarColor">@color/fond</item>
+    <item name="android:navigationBarColor">@color/fond</item>
+    <item name="android:colorAccent">#F7B90B</item>
+  </style>
+</resources>

@@ -1,0 +1,51 @@
+name: Vérifier et compiler
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update -qq && sudo apt-get install -y -qq openjdk-17-jdk-headless aapt dalvik-exchange apksigner zipalign libandroid-23-java libandroid-json-java
+      - name: Calculs et synchronisation
+        env:
+          CLE_GITHUB: ${{ github.token }}
+        run: |
+          node tests/calcul.test.js
+          J=/usr/share/java/com.android.json.jar; mkdir /tmp/t
+          javac -encoding UTF-8 -cp $J -d /tmp/t src/cd/salem/discipline/{Coffre,Synchro}.java tests/*.java
+          java -cp /tmp/t:$J cd.salem.discipline.SynchroTest
+          B=essai-${{ github.run_id }}; r=0
+          java -cp /tmp/t:$J cd.salem.discipline.VraiGitHub "$GITHUB_REPOSITORY" "$CLE_GITHUB" $B || r=1
+          git push -q origin --delete $B || true; exit $r
+      - run: ./build.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Glad-Discipline-sans-noms
+          path: build/Glad-Discipline.apk
+  telephone:
+    needs: apk
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Glad-Discipline-sans-noms
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: false
+          script: bash tests/telephone.sh
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: essai-telephone
+          path: essai/

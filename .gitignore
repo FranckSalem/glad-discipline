@@ -1,0 +1,7 @@
+build/
+essai/
+*.p12
+*.jks
+*.keystore
+# Les noms des membres ne vont jamais dans le dépôt public
+web/membres.js
