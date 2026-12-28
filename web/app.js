@@ -97,7 +97,7 @@ P.sanctions = () => {
   return `<header><div class="top"><h1>Sanctions</h1>${chef() ? `<button class="rond" data-a="nouvelle" aria-label="Nouvelle sanction">${ic('plus')}</button>` : ''}</div></header><section>
   <div class="puces filtres">${Object.entries(T).map(([k, [t, f]]) => `<button class="puce ${k === filtre ? 'ici' : ''}" data-a="filtre" data-v="${k}">${t} ${l.filter(f).length}</button>`).join('')}</div>
   ${v.length ? `<div class="carte">${v.map(s => ligneS(s)).join('')}</div>` : vide('Rien ici', filtre === 'dues' ? 'Personne ne doit de punition en ce moment.' : 'Aucune sanction dans cette liste.')}
-  ${filtre === 'dues' && v.length ? `<button class="btn large" style="margin-top:6px" data-a="partager" data-v="dues">${ic('envoi')}Envoyer la liste au groupe</button>` : ''}${l.length ? `<button class="btn large" style="margin-top:10px" data-a="rapport">${ic('regles')}Rapport Excel</button>` : ''}</section>`;
+  ${filtre === 'dues' && v.length ? `<button class="btn large" style="margin-top:6px" data-a="partager" data-v="dues">${ic('envoi')}Envoyer la liste au groupe</button>` : ''}${chef() && membres().length ? `<button class="btn large" style="margin-top:10px" data-a="anciennes">${ic('plus')}Anciennes punitions</button>` : ''}${l.length ? `<button class="btn large" style="margin-top:10px" data-a="rapport">${ic('regles')}Rapport Excel</button>` : ''}</section>`;
 };
 P.membres = () => {
   const b = C.bilan(R, auj()), l = membres();
@@ -164,7 +164,7 @@ f.detail = () => {
   const s = { ...sanction(F.id) }; s.st = st(s);
   const [c, t] = etiquette(s), rendus = V('e').filter(e => e.sid === s.id), regle = s.rid && R[s.rid];
   let h = tete(esc(nom(s.mid))) + `<div class="carte p"><div class="ligne" style="padding:0">${pileS(s)}<div class="m"><b>${esc(s.motif)}</b><small>${esc(punition(s))}${s.type === 'pile' ? ' à ' + fc(s.prix) : ''}</small></div><div class="d ${c}">${t}</div></div></div>
-  <div class="carte"><div class="ligne"><div class="m">${regle ? regle.art ? 'Article ' + esc(regle.art) + ' du règlement' : 'Règle du groupe' : 'Décision du disciplinaire, hors règlement'}<small>Annoncée le ${jm(s.jour)}${s.par ? ' par ' + esc(s.par) : ''}</small></div></div>
+  <div class="carte"><div class="ligne"><div class="m">${regle ? regle.art ? 'Article ' + esc(regle.art) + ' du règlement' : 'Règle du groupe' : s.anc ? "Punition d'avant l'application" : 'Décision du disciplinaire, hors règlement'}<small>${s.anc ? 'Notée' : 'Annoncée'} le ${jm(s.jour)}${s.par ? ' par ' + esc(s.par) : ''}</small></div></div>
   ${s.annule ? `<div class="ligne"><div class="m">Annulée<small>${esc(s.annule)}</small></div></div>` : `<div class="ligne"><div class="m">À régler avant la fin du ${jm(s.st.echeance)}${s.st.retard ? '<small class="t-r">Ne peut pas prester avant de régler</small>' : ''}</div></div>`}
   ${s.type !== 'autre' && !s.annule ? `<div class="ligne"><div class="m">Reste à payer<small>${fc(s.st.garde)} gardés sur ${fc(s.st.du)}</small></div><div class="d">${fc(s.st.reste)}</div></div>` : ''}
   ${s.st.aRendre ? `<div class="ligne"><div class="m">Monnaie à remettre</div><div class="d t-a">${fc(s.st.aRendre)}</div></div>` : ''}</div>`;
@@ -180,7 +180,7 @@ f.membre = () => {
   return tete(esc(nom(F.mid))) + `<div class="res ${r || bl ? 'a' : 'v'}" style="margin:0 0 14px"><b>${r ? 'Doit ' + fc(r) : l.some(s => !s.st.regle) ? 'Punition à faire' : 'À jour'}</b><span class="doux">${bl ? 'Ne peut pas prester avant de régler.' : 'Peut prester.'}</span></div>
   ${l.length ? `<div class="carte">${l.map(s => ligneS(s, false)).join('')}</div>` : '<p class="doux">Aucune sanction.</p>'}
   ${av.length ? `<div class="lab">Avertissements</div><div class="carte">${av.map(a => `<div class="ligne"><div class="m"><b>${esc(R[a.rid]?.titre || 'Règle retirée')}</b><small>${jmT(a.c)}${a.par ? ' · par ' + esc(a.par) : ''}</small></div>${chef() ? `<button class="lien" data-a="supprimer" data-v="${a.id}">${F.sur === a.id ? 'Confirmer ?' : 'Retirer'}</button>` : ''}</div>`).join('')}</div>` : ''}
-  <div class="rang">${chef() ? '<button class="btn vif" data-a="nouvellePour">Sanctionner</button>' : ''}${r ? '<button class="btn" data-a="payerPour">Encaisser</button>' : ''}</div>${chef() ? `<button class="btn large" style="margin-top:10px" data-a="fmembre" data-v="${F.mid}">Modifier le nom</button>` : ''}`;
+  <div class="rang">${chef() ? '<button class="btn vif" data-a="nouvellePour">Sanctionner</button>' : ''}${r ? '<button class="btn" data-a="payerPour">Encaisser</button>' : ''}</div>${chef() ? `<button class="btn large" style="margin-top:10px" data-a="anciennes" data-v="${F.mid}">Ajouter une ancienne punition</button><button class="btn large" style="margin-top:10px" data-a="fmembre" data-v="${F.mid}">Modifier le nom</button>` : ''}`;
 };
 f.fmembre = () => tete(F.id ? 'Modifier le membre' : 'Nouveau membre') + champ('nom', 'Nom', 'placeholder="Ex. : Sr Ruth K."') + champ('role', 'Fonction <i>facultatif</i>', 'placeholder="Ex. : dirigeant, habillement"') + err() + '<button class="btn vif large" data-a="okMembre">Enregistrer</button>'
   + (F.id ? `<button class="btn rouge large" style="margin-top:10px" data-a="retirerMembre">${F.sur ? 'Confirmer le retrait' : 'Retirer du groupe'}</button>` : '');
@@ -191,6 +191,23 @@ f.reglages = () => tete('Réglages') + `<div class="carte"><div class="ligne"><d
   <div class="ligne"><div class="m"><b>Partage entre téléphones</b><small>${cf.jeton ? esc(cf.depot) : 'Pas encore activé'}</small>${etatSync.err ? `<small class="t-a">${esc(etatSync.err)}</small>` : etatSync.t ? `<small>À jour le ${jmT(etatSync.t)}</small>` : ''}</div>${cf.jeton ? '<button class="lien" data-a="sync">Actualiser</button>' : ''}</div></div>
   ${chef() ? cf.jeton ? '<button class="btn vif large" style="margin:4px 0 0" data-a="inviter">Inviter un téléphone</button><button class="btn large" style="margin-top:10px" data-a="fpartage">Modifier la clé GitHub</button>' : '<button class="btn vif large" style="margin:4px 0 0" data-a="fpartage">Activer le partage</button>' : ''}
   <div class="lab">Apparence</div>${puces('theme', [['auto', 'Comme le téléphone'], ['jour', 'Claire'], ['nuit', 'Sombre']])}<button class="coche ${cf.intro === false ? '' : 'ici'}" data-a="intro"><i>${ic('ok')}</i>Animation d'ouverture</button>`;
+/* Punitions d'avant l'application : on note seulement ce qui reste à payer, en piles, en francs, ou les deux. */
+const lireAnc = () => membres().filter(m => !F.seul || m.id === F.seul).map(m => ({ m, p: entier(F['p_' + m.id]), f: entier(F['f_' + m.id]) })).filter(x => x.p || x.f);
+const totalAnc = () => {
+  const l = lireAnc(), px = entier(F.prix), p = l.reduce((t, x) => t + x.p, 0), n = l.reduce((t, x) => t + x.f, 0);
+  if (!l.length) return '<b>0 FC</b><span class="doux">Écrivez un nombre de piles ou un montant.</span>';
+  if (p && !px) return `<b>Prix de la pile manquant</b><span class="doux">Il sert à convertir ${piles(p)} en francs.</span>`;
+  return `<b>${fc(p * px + n)}</b><span class="doux">${pl(l.length, 'personne')} : ${[p ? `${piles(p)} à ${fc(px)}` : '', n ? `${fc(n)} en francs` : ''].filter(Boolean).join(' + ')}</span>`;
+};
+f.anciennes = () => {
+  const l = membres().filter(m => !F.seul || m.id === F.seul), deja = m => V('s').filter(s => s.anc && s.mid === m.id && !s.annule);
+  return tete(F.seul ? 'Ancienne punition' : 'Anciennes punitions') + `<p class="doux">Notez ce qui <b>reste à payer</b> aujourd'hui, en piles, en francs, ou les deux.${F.seul ? '' : ' Laissez vide pour ceux qui ne doivent rien.'}</p>
+  <div class="carte" style="margin-top:14px">${l.map(m => { const d = deja(m);
+    return `<div class="ligne anc"><div class="m"><b>${esc(m.nom)}</b>${d.length ? `<small class="t-a">Déjà noté : ${d.map(s => esc(punition(s))).join(', ')}</small>` : ''}</div>
+    <input class="petit" data-c="p_${m.id}" value="${esc(F['p_' + m.id])}" inputmode="numeric" maxlength="3" placeholder="piles" aria-label="Piles, ${esc(m.nom)}" autocomplete="off"><input class="moyen" data-c="f_${m.id}" value="${esc(F['f_' + m.id])}" inputmode="numeric" maxlength="9" placeholder="francs" aria-label="Francs, ${esc(m.nom)}" autocomplete="off"></div>`; }).join('')}</div>
+  ${champ('motif', 'Motif')}<div class="deux"><div>${montant('prix', 'Prix de la pile, en francs')}</div>${pas('delai', 'Délai en jours', 0, 90)}</div><p class="doux" style="margin-top:8px">Ce prix vaut seulement pour ces anciennes piles. Le délai part d'aujourd'hui et finit le ${jm(C.jourPlus(auj(), F.delai))} inclus. Avant cela, personne n'est bloqué pour ces dettes.</p>
+  <div class="res" id="totAnc">${totalAnc()}</div>${err()}<button class="btn vif large" data-a="okAnciennes">Enregistrer</button>`;
+};
 f.rapport = () => {
   const p = bornes(), ok = p[1] && (!p[0] || p[0] <= p[1]), x = ok ? Rapport.choisir(R, p[0], p[1], auj()) : null;
   return tete('Rapport Excel') + `<div class="lab" style="margin-top:8px">Période</div>${puces('per', [['mois', 'Ce mois'], ['dernier', 'Mois dernier'], ['trois', '3 derniers mois'], ['annee', 'Cette année'], ['tout', 'Tout'], ['dates', 'Choisir les dates']])}
@@ -267,6 +284,15 @@ function punitionOk() {
 const A = {
   page: v => { page = v; dessiner(); scrollTo(0, 0); }, filtre: v => { filtre = v; dessiner(); }, fermer,
   reglages: () => feuille('reglages', { theme: cf.theme || 'auto' }),
+  anciennes: v => feuille('anciennes', { seul: v || '', motif: 'Ancienne punition', prix: C.prix(R) ? String(C.prix(R)) : '', delai: 7 }),
+  okAnciennes: () => {
+    const l = lireAnc(), px = entier(F.prix), motif = F.motif.trim(), o = {};
+    if (!l.length) return faute('Écrivez au moins un nombre de piles ou un montant.'); if (!motif) return faute('Écrivez le motif.');
+    if (l.some(x => x.p) && !px) return faute('Écrivez le prix de la pile.');
+    const s = { k: 's', rid: '', anc: 1, motif, autre: '', prix: px || C.prix(R), delai: F.delai, jour: auj() };
+    l.forEach(x => { if (x.p) o[uid('s')] = { ...s, mid: x.m.id, type: 'pile', qte: x.p }; if (x.f) o[uid('s')] = { ...s, mid: x.m.id, type: 'fc', qte: x.f }; });
+    if (poser(o)) { fermer(); toast(l.length > 1 ? `Anciennes punitions de ${l.length} personnes enregistrées.` : 'Ancienne punition enregistrée.'); }
+  },
   rapport: () => feuille('rapport', { per: 'mois', du: Rapport.periode('mois', auj())[0], au: auj() }),
   okRapport: v => {
     const [du, au] = bornes(); if (!au || (F.per === 'dates' && !du) || du > au) return faute('Corrigez les dates.');
@@ -368,10 +394,10 @@ const A = {
   }
 };
 document.addEventListener('click', e => {
-  if (e.target.id === 'sheet') return fermer();
+  if (e.target.id === 'sheet') return F.f !== 'anciennes' && fermer(); // une longue saisie ne se perd pas d'un toucher à côté
   const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b);
 });
-document.addEventListener('input', e => { const k = e.target.dataset.c; if (!k || !F) return; F[k] = e.target.value; if (F.f === 'payer' && k === 'mt') $('#res').innerHTML = resultat(); if (F.f === 'rapport') { const p = bornes(); $('#apercu').innerHTML = apercu(p[0] && p[1] && p[0] <= p[1] ? Rapport.choisir(R, p[0], p[1], auj()) : null, p); } });
+document.addEventListener('input', e => { const k = e.target.dataset.c; if (!k || !F) return; F[k] = e.target.value; if (F.f === 'payer' && k === 'mt') $('#res').innerHTML = resultat(); if (F.f === 'anciennes') $('#totAnc').innerHTML = totalAnc(); if (F.f === 'rapport') { const p = bornes(); $('#apercu').innerHTML = apercu(p[0] && p[1] && p[0] <= p[1] ? Rapport.choisir(R, p[0], p[1], auj()) : null, p); } });
 const App = {
   theme, retour: () => { if (Ouverture.passer()) return true; if (!$('#sheet').hidden) { fermer(); return true; } if (!cf.nom && F && F.etape !== 'debut') { A.etape('debut'); return true; } if (cf.nom && page !== 'accueil') { A.page('accueil'); return true; } return false; },
   recharger: () => { lire(); if (cf.nom) dessiner(); }, revenir: () => { App.recharger(); theme(); synchroniser(); },

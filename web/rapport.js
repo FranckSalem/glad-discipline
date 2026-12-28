@@ -27,7 +27,7 @@ const Rapport = (() => {
     const etat = s => s.annule ? { s: 'gris', v: 'Annulée' } : s.st.regle ? { s: 'vert', v: s.type === 'autre' ? 'Faite' : 'Payée' } : s.st.retard ? { s: 'rouge', v: 'En retard' } : { s: 'ambre', v: s.type === 'autre' ? 'À faire' : s.st.garde ? 'En partie' : 'À payer' };
     const nS = Math.max(2, S.length + 1), nP = Math.max(2, P.length + 1), nA = Math.max(2, A.length + 1);
     const sanctions = S.map((s, i) => { const r = s.rid && R[s.rid], l = i + 2;
-      return [{ d: s.jour }, nom(s.mid), s.motif, s.rid ? r && r.art ? 'Article ' + r.art : 'Règlement' : 'Décision du disciplinaire', s.type === 'pile' ? s.qte + (s.qte > 1 ? ' piles' : ' pile') : s.type === 'fc' ? 'Francs' : s.autre,
+      return [{ d: s.jour }, nom(s.mid), s.motif, s.rid ? r && r.art ? 'Article ' + r.art : 'Règlement'  : s.anc ? "Avant l'application" : 'Décision du disciplinaire', s.type === 'pile' ? s.qte + (s.qte > 1 ? ' piles' : ' pile') : s.type === 'fc' ? 'Francs' : s.autre,
         s.st.du, s.st.garde, { f: `MAX(0,F${l}-G${l})`, v: s.st.reste }, s.st.aRendre, { d: s.st.echeance }, etat(s), s.annule || '', s.par || '']; });
     const paiements = P.map(v => { const s = R[v.sid], e = v.k === 'e';
       return [{ d: jourDe(v.c) }, heureDe(v.c), nom(s.mid), s.motif, e ? 'Monnaie remise' : v.type === 'pile' ? 'Piles' : 'Francs', !e && v.type === 'pile' ? v.n : 0, e ? -v.n : v.type === 'fc' ? v.n : 0, v.par || '']; });
