@@ -9,5 +9,7 @@ const w = P.classeur(R, '2026-12-01', '2026-12-31', '2026-12-31', 'Moi'), f = n 
 a.equal(f('Sanctions').length, 1); a.equal(f('Sanctions')[0][7].v, 0); a.equal(f('Sanctions')[0][10].v, 'Payée');
 a.deepEqual(f('Paiements').map(x => x[6]), [2500, -500]); a.equal(f('Par membre')[0][7].v, 'Non'); // dette de novembre toujours en retard
 a.equal(P.classeur(R, '', '2026-12-31', '2026-12-31', '').feuilles[1].lignes.length, 3);
+{ const Q = { m1: { k: 'm', nom: 'A', c: 1 }, ct: { k: 'ct', fc: 500, nb: 4, des: '2026-11', c: 1 }, v: { k: 'cv', mid: 'm1', n: 5000, c: t } }, g = P.classeur(Q, '2026-12-01', '2026-12-31', '2026-12-31', '').feuilles.find(x => x.nom === 'Contributions');
+  a.deepEqual(g.tete, ['Membre', 'Déc. 2026', 'Dû (FC)', 'Donné (FC)', 'Reste (FC)', 'Avance (FC)']); a.deepEqual(g.lignes[0].map(x => x.v ?? x), ['A', 2000, 2000, 2000, 0, 1000]); }
 console.log('rapport : tout est bon');
 a.equal(P.classeur(R, "", "2026-12-31", "2026-12-31", "").feuilles[1].lignes[0][3], "Avant l'application");

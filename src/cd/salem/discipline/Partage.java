@@ -43,7 +43,7 @@ public class Partage extends JobService {
       JSONObject f = neuf.optJSONObject(i.next());
       if (f == null || f.optInt("x") == 1 || moi.equals(f.optString("t"))) continue;
       if (f.optString("k").equals("s") && !f.has("annule")) s++;
-      if (f.optString("k").equals("v")) v++;
+      if (f.optString("k").equals("v") || f.optString("k").equals("cv")) v++;
     }
     if (s + v == 0) return;
     String t = (s > 0 ? s + (s > 1 ? " sanctions" : " sanction") : "") + (s > 0 && v > 0 ? " et " : "") + (v > 0 ? v + (v > 1 ? " paiements" : " paiement") : "");
