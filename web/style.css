@@ -75,3 +75,4 @@ ol{padding-left:22px}ol li{margin:9px 0}
 .groupe{padding-bottom:10px}.groupe .ligne{min-height:48px;padding:10px 0 6px}.sous{display:flex;gap:12px;padding:7px 0;border-top:1px solid var(--trait);font-size:15px}.sous .d{font-weight:550}
 .partie{display:flex;justify-content:space-between;gap:10px;font-size:19px;margin:20px 2px 10px;padding-top:14px;border-top:2px solid var(--trait)}.partie span{font-variant-numeric:tabular-nums}
 .parts{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:8px 0}.parts span{font-size:14px;color:var(--doux)}.res .parts b{font:700 17px/1.3 Titre;color:var(--encre)}
+.m small.mod{color:var(--vif-t);font-style:italic;font-size:13px}

@@ -38,15 +38,27 @@ public class Partage extends JobService {
   private static void mettre(JSONObject r, String m) { try { r.put("ok", false).put("err", m); } catch (Exception e) { } }
 
   private static void annoncer(Context c, JSONObject neuf, String moi) {
-    int s = 0, v = 0;
+    int s = 0, v = 0, m = 0;
+    java.util.TreeSet<String> qui = new java.util.TreeSet<String>();
     for (Iterator<String> i = neuf.keys(); i.hasNext(); ) {
       JSONObject f = neuf.optJSONObject(i.next());
-      if (f == null || f.optInt("x") == 1 || moi.equals(f.optString("t"))) continue;
-      if (f.optString("k").equals("s") && !f.has("annule")) s++;
-      if (f.optString("k").equals("v") || f.optString("k").equals("cv")) v++;
+      if (f == null || f.optString("t").isEmpty() || moi.equals(f.optString("t"))) continue;
+      // Le dernier changement noté dans la fiche (h) dit qui l'a modifiée.
+      org.json.JSONArray h = f.optJSONArray("h");
+      JSONObject d = h == null ? null : h.optJSONObject(h.length() - 1);
+      String p = f.optString("par"), k = f.optString("k");
+      if (d != null && d.optLong("u") == f.optLong("u")) { m++; p = d.optString("p"); }
+      else if (f.optInt("x") == 1) continue;
+      else if (k.equals("s")) s++;
+      else if (k.equals("v") || k.equals("cv")) v++;
+      else m++;
+      if (!p.isEmpty()) qui.add(p);
     }
-    if (s + v == 0) return;
-    String t = (s > 0 ? s + (s > 1 ? " sanctions" : " sanction") : "") + (s > 0 && v > 0 ? " et " : "") + (v > 0 ? v + (v > 1 ? " paiements" : " paiement") : "");
+    if (s + v + m == 0) return;
+    StringBuilder l = new StringBuilder();
+    int[] nb = {s, v, m}; String[] mot = {"sanction", "paiement", "modification"};
+    for (int i = 0; i < 3; i++) if (nb[i] > 0) l.append(l.length() > 0 ? ", " : "").append(nb[i]).append(' ').append(mot[i]).append(nb[i] > 1 ? "s" : "");
+    String t = (qui.isEmpty() ? "Du nouveau" : android.text.TextUtils.join(", ", qui)) + " : " + l + ".";
     NotificationManager n = (NotificationManager) c.getSystemService(NOTIFICATION_SERVICE);
     // Les canaux (Android 8+) passent par réflexion : le SDK de compilation est plus ancien.
     Notification.Builder b;
@@ -56,7 +68,7 @@ public class Partage extends JobService {
       b = Notification.Builder.class.getConstructor(Context.class, String.class).newInstance(c, "neuf");
     } catch (Exception e) { return; }
     n.notify(1, b.setSmallIcon(R.drawable.ic_pile).setContentTitle("Glad Discipline")
-        .setContentText("Du nouveau : " + t + ".").setAutoCancel(true).setColor(0xFFB98500)
+        .setContentText(t).setAutoCancel(true).setColor(0xFFB98500)
         .setContentIntent(PendingIntent.getActivity(c, 0, new Intent(c, MainActivity.class), PendingIntent.FLAG_IMMUTABLE)).build());
   }
 
