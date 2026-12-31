@@ -123,7 +123,7 @@ const equiv = l => { const d = l.filter(s => s.st.reste > 0); return d.length &&
 /** La contribution d'une personne en une ligne : payée, ce qui manque, ou quand elle commence. */
 function etatContrib(mid) {
   const c = contribDe(mid); if (!c || c.hors) return '';
-  const ouvert = c.mois.some(k => k.ym <= ceMois());
+  const ouvert = c.mois.some(k => k.ym <= moisC());
   return `<small>${LCh()} : ${c.reste ? `<span class="${c.retard ? 't-r' : 't-a'}">${fc(c.reste)}</span>` : ouvert ? '<span class="t-v">payée</span>' : 'dès ' + moisN(C.tarifs(R)[0].des)}${c.avance ? `, ${fc(c.avance)} d'avance` : ''}</small>`;
 }
 function totalMembres(l) {
@@ -132,9 +132,9 @@ function totalMembres(l) {
 }
 /** Le tableau en haut du dossier : punitions, contribution, total. */
 function tableau(mid, l, co) {
-  const som = k => l.reduce((t, s) => t + s.st[k], 0), avec = co && !co.hors, cd = avec ? co.mois.filter(k => k.ym <= ceMois()).reduce((t, k) => t + k.du, 0) : 0, cr = avec ? co.reste : 0, q = equiv(l.filter(s => !s.st.regle));
+  const som = k => l.reduce((t, s) => t + s.st[k], 0), avec = co && !co.hors, cd = avec ? co.mois.filter(k => k.ym <= moisC()).reduce((t, k) => t + k.du, 0) : 0, cr = avec ? co.reste : 0, q = equiv(l.filter(s => !s.st.regle));
   const li = (t, d, r, c = '', x = '') => `<tr class="${c}"><td>${t}${x ? `<small>${x}</small>` : ''}</td><td>${nb(d)}</td><td>${nb(d - r)}</td><td class="${r ? 't-r' : 't-v'}">${nb(r)}</td></tr>`;
-  const note = !co ? 'Montant pas encore fixé' : co.hors ? 'Ne participe pas' : !cd ? 'Commence en ' + moisN(C.tarifs(R)[0].des) : co.avance ? fc(co.avance) + ' d\'avance' : '';
+  const note = !co ? 'Montant pas encore fixé' : co.hors ? 'Ne participe pas' : !cd ? 'Commence en ' + moisN(C.tarifs(R)[0].des) : moisC() > ceMois() ? maj(moisN(moisC())) : co.avance ? fc(co.avance) + ' d\'avance' : '';
   return `<table class="tab parts"><tr><th>En FC</th><th>Dû</th><th>Payé</th><th>Reste</th></tr>${li('Punitions', som('du'), som('reste'), '', q.replace(' ou ', 'reste '))}${li(LCh(), cd, cr, '', note)}${li('Total', som('du') + cd, som('reste') + cr, 'tot')}</table>`;
 }
 P.membres = () => {
@@ -242,7 +242,7 @@ f.membre = () => {
   ${r || cr || dues.length ? `<button class="btn large" style="margin:-6px 0 10px" data-a="partager" data-v="dossier">${ic('envoi')}Envoyer un rappel</button>` : ''}<button class="btn large" style="margin:${r || cr || dues.length ? 0 : -6}px 0 16px" data-a="etat">${ic('regles')}Voir son état de compte</button>
   ${avn ? `<div class="carte"><div class="ligne"><div class="m"><b>Avance : ${fc(avn)}</b><small>Déduite de sa prochaine punition</small></div><button class="lien" data-a="rendre">${F.sur === 'rendre' ? 'Confirmer ?' : 'Rendre'}</button></div></div>` : ''}
   ${dues.length ? `<div class="lab">Punitions à régler : ${dues.length}</div><div class="carte">${dues.map(s => ligneS(s, false)).join('')}</div>` : l.length ? '' : '<p class="doux">Aucune punition.</p>'}
-  ${co && !co.hors ? `<div class="lab">${LCh()}${cr ? ', à compléter : ' + fc(cr) : km.length ? ' : à jour' : ''}</div><div class="carte">${km.map(k => `<button class="ligne" data-a="cmembre" data-v="${F.mid}">${pile(k.paye / k.du, !k.reste ? 'var(--vert)' : k.ym < ceMois() ? 'var(--rouge)' : 'var(--ambre)')}<div class="m"><b>${maj(moisN(k.ym))}</b><small>${k.paye ? fc(k.paye) + ' donnés sur ' + fc(k.du) : 'Rien donné'}</small></div><div class="d">${!k.reste ? fc(k.du) + '<small class="t-v">Payé</small>' : k.ym > ceMois() ? fc(k.paye) + '<small class="t-v">Avance</small>' : fc(k.reste) + `<small class="${k.ym < ceMois() ? 't-r' : 't-a'}">${k.ym < ceMois() ? 'En retard' : 'Manque'}</small>`}</div></button>`).join('')}<button class="ligne" data-a="cmembre" data-v="${F.mid}"><div class="m">${km.length ? '' : `<b>Commence en ${moisN(C.tarifs(R)[0].des)}</b>`}<small>${fc(co.total)} donnés en tout${co.avance ? ', dont ' + fc(co.avance) + ' d\'avance' : ''}</small></div>${ic('droite')}</button></div><button class="btn large" style="margin:0 0 6px" data-a="cpayeur" data-v="${F.mid}">${ENC()}</button>` : !co && chef() ? `<div class="lab">${LCh()}</div><div class="carte"><div class="ligne"><div class="m"><b>Montant pas encore fixé</b><small>À fixer une seule fois pour tout le groupe</small></div><button class="lien" data-a="ftarif">Fixer</button></div></div>` : ''}
+  ${co && !co.hors ? `<div class="lab">${LCh()}${cr ? ', à compléter : ' + fc(cr) : km.length ? ' : à jour' : ''}</div><div class="carte">${km.map(k => `<button class="ligne" data-a="cmembre" data-v="${F.mid}">${pile(k.paye / k.du, !k.reste ? 'var(--vert)' : k.ym < moisC() ? 'var(--rouge)' : 'var(--ambre)')}<div class="m"><b>${maj(moisN(k.ym))}</b><small>${k.paye ? fc(k.paye) + ' donnés sur ' + fc(k.du) : 'Rien donné'}</small></div><div class="d">${!k.reste ? fc(k.du) + '<small class="t-v">Payé</small>' : k.ym > moisC() ? fc(k.paye) + '<small class="t-v">Avance</small>' : fc(k.reste) + `<small class="${k.ym < moisC() ? 't-r' : 't-a'}">${k.ym < moisC() ? 'En retard' : 'Manque'}</small>`}</div></button>`).join('')}<button class="ligne" data-a="cmembre" data-v="${F.mid}"><div class="m">${km.length ? '' : `<b>Commence en ${moisN(C.tarifs(R)[0].des)}</b>`}<small>${fc(co.total)} donnés en tout${co.avance ? ', dont ' + fc(co.avance) + ' d\'avance' : ''}</small></div>${ic('droite')}</button></div><button class="btn large" style="margin:0 0 6px" data-a="cpayeur" data-v="${F.mid}">${ENC()}</button>` : !co && chef() ? `<div class="lab">${LCh()}</div><div class="carte"><div class="ligne"><div class="m"><b>Montant pas encore fixé</b><small>À fixer une seule fois pour tout le groupe</small></div><button class="lien" data-a="ftarif">Fixer</button></div></div>` : ''}
   ${P.length ? `<div class="lab">Paiements</div><div class="carte">${P.map(g => { const p = g.filter(v => v.type === 'pile').reduce((t, v) => t + v.n, 0), n = g.filter(v => v.type === 'fc').reduce((t, v) => t + v.n, 0);
     return `<div class="ligne"><div class="m"><b>${[p ? piles(p) : '', n ? fc(n) : ''].filter(Boolean).join(' + ')}</b><small>${jmT(g[0].c)}${g[0].par ? ' · reçu par ' + esc(g[0].par) : ''}</small><small>${g.map(v => esc(R[v.sid].motif) + (g.length > 1 ? ' : ' + (v.type === 'pile' ? piles(v.n) : fc(v.n)) : '')).join('<br>')}</small></div>${retirer(g.map(v => v.id).join(','), 'supprimerPlus')}</div>`; }).join('')}</div>` : ''}
   ${finies.length ? `<div class="lab">Punitions réglées ou annulées : ${finies.length}</div><div class="carte">${finies.map(s => ligneS(s, false)).join('')}</div>` : ''}
@@ -252,12 +252,12 @@ f.membre = () => {
 };
 /** Les impayés, en deux parties. retard : seulement les délais dépassés et les mois passés. */
 function impayes(retard) {
-  const cm = ceMois(), G = parPersonne(V('s').map(s => ({ ...s, st: st(s) })).filter(s => !s.st.regle && (!retard || s.st.retard))).sort((a, b) => nom(a.mid).localeCompare(nom(b.mid), 'fr'));
+  const cm = moisC(), G = parPersonne(V('s').map(s => ({ ...s, st: st(s) })).filter(s => !s.st.regle && (!retard || s.st.retard))).sort((a, b) => nom(a.mid).localeCompare(nom(b.mid), 'fr'));
   const K = contribs().map(({ m, c }) => ({ mid: m.id, mois: c.mois.filter(k => k.reste && (retard ? k.ym < cm : k.ym <= cm)) })).filter(x => x.mois.length).map(x => ({ ...x, reste: x.mois.reduce((t, k) => t + k.reste, 0) })).sort((a, b) => nom(a.mid).localeCompare(nom(b.mid), 'fr'));
   const som = l => l.reduce((t, x) => t + x.reste, 0);
   return { G, K, tG: som(G), tK: som(K) };
 }
-const sousMois = l => l.map(k => `<div class="sous"><div class="m">${maj(moisN(k.ym))}<small class="${k.ym < ceMois() ? 't-r' : ''}">${[k.ym < ceMois() ? 'en retard' : '', k.paye ? fc(k.paye) + ' déjà donnés' : ''].filter(Boolean).join(', ') || 'rien donné'}</small></div><div class="d">${fc(k.reste)}</div></div>`).join('');
+const sousMois = l => l.map(k => `<div class="sous"><div class="m">${maj(moisN(k.ym))}<small class="${k.ym < moisC() ? 't-r' : ''}">${[k.ym < moisC() ? 'en retard' : '', k.paye ? fc(k.paye) + ' déjà donnés' : ''].filter(Boolean).join(', ') || 'rien donné'}</small></div><div class="d">${fc(k.reste)}</div></div>`).join('');
 f.liste = () => {
   const { G, K, tG, tK } = impayes(F.ret), pun = F.quoi !== 'con', con = F.quoi !== 'pun', T = C.tarifs(R), n = new Set([...(pun ? G : []), ...(con ? K : [])].map(p => p.mid)).size;
   const partie = (t, l, tot, h, rien) => `<h3 class="partie">${t}<span>${l.length ? fc(tot) : ''}</span></h3>${l.length ? h : `<p class="doux" style="margin:0 2px 12px">${rien}</p>`}`;
@@ -266,10 +266,10 @@ f.liste = () => {
   ${n ? `<div class="res" style="margin:0 0 12px"><b>${fc((pun ? tG : 0) + (con ? tK : 0))}</b><span class="doux">${pl(n, 'personne')}${pun && con ? ` : punitions ${fc(tG)}, ${LCh()} ${fc(tK)}` : ''}</span></div>
   <button class="btn vif large" style="margin:0 0 6px" data-a="partager" data-v="groupe">${ic('envoi')}Envoyer au groupe WhatsApp</button>` : ''}
   ${pun ? partie('Punitions', G, tG, G.map(p => `<div class="carte groupe"><button class="ligne" data-a="membre" data-v="${p.mid}"><div class="m"><b>${esc(nom(p.mid))}</b></div><div class="d">${p.reste ? fc(p.reste) : ''}</div></button>${p.x.sort((a, b) => a.jour < b.jour ? -1 : 1).map(s => `<div class="sous"><div class="m">${esc(s.motif)}<small class="${s.st.retard ? 't-r' : ''}">${jm(s.jour)}${s.st.retard ? ', en retard' : ''}${s.st.garde ? ', ' + fc(s.st.garde) + ' déjà payés' : ''}</small></div><div class="d">${s.type === 'autre' ? esc(s.autre) : fc(s.st.reste)}</div></div>`).join('')}</div>`).join(''), F.ret ? 'Aucune punition en retard.' : 'Aucune punition à régler.') : ''}
-  ${con ? partie(LCh(), K, tK, K.map(p => `<div class="carte groupe"><button class="ligne" data-a="membre" data-v="${p.mid}"><div class="m"><b>${esc(nom(p.mid))}</b></div><div class="d">${fc(p.reste)}</div></button>${sousMois(p.mois)}</div>`).join(''), !T.length ? 'Le montant des contributions n\'est pas encore fixé (onglet Caisse).' : T[0].des > ceMois() ? 'Les contributions commencent en ' + moisN(T[0].des) + '.' : F.ret ? 'Aucune contribution en retard.' : 'Toutes les contributions sont à jour.') + (chef() ? '<button class="lien" data-a="fnomc">Changer le nom « ' + LCh() + ' »</button>' : '') : ''}`;
+  ${con ? partie(LCh(), K, tK, K.map(p => `<div class="carte groupe"><button class="ligne" data-a="membre" data-v="${p.mid}"><div class="m"><b>${esc(nom(p.mid))}</b></div><div class="d">${fc(p.reste)}</div></button>${sousMois(p.mois)}</div>`).join(''), !T.length ? 'Le montant des contributions n\'est pas encore fixé (onglet Caisse).' : T[0].des > moisC() ? 'Les contributions commencent en ' + moisN(T[0].des) + '.' : F.ret ? 'Aucune contribution en retard.' : 'Toutes les contributions sont à jour.') + (chef() ? '<button class="lien" data-a="fnomc">Changer le nom « ' + LCh() + ' »</button>' : '') : ''}`;
 };
 f.etat = () => tete('État de compte') + etatHtml(etatDe(F.mid)) + `<button class="btn vif large" data-a="okEtat" data-v="envoyer">${ic('envoi')}Envoyer en PDF</button><button class="btn large" style="margin-top:10px" data-a="okEtat" data-v="garder">Enregistrer le PDF</button>`;
-f.fmembre = () => tete(F.id ? 'Modifier le membre' : 'Nouveau membre') + champ('nom', 'Nom', 'placeholder="Ex. : Sr Ruth K."') + champ('role', 'Fonction <i>facultatif</i>', 'placeholder="Ex. : dirigeant, habillement"') + `<button class="coche ${F.nc ? '' : 'ici'}" data-a="contribue"><i>${ic('ok')}</i>Participe aux contributions</button>` + (!F.id && !F.nc && C.tarifs(R).length && C.tarifs(R)[0].des < ceMois() ? `<div class="lab">Contribue depuis</div>${puces('deb', [['debut', maj(moisN(C.tarifs(R)[0].des))], ['mois', maj(moisN(ceMois()))]])}` : '') + err() + '<button class="btn vif large" data-a="okMembre">Enregistrer</button>'
+f.fmembre = () => tete(F.id ? 'Modifier le membre' : 'Nouveau membre') + champ('nom', 'Nom', 'placeholder="Ex. : Sr Ruth K."') + champ('role', 'Fonction <i>facultatif</i>', 'placeholder="Ex. : dirigeant, habillement"') + `<button class="coche ${F.nc ? '' : 'ici'}" data-a="contribue"><i>${ic('ok')}</i>Participe aux contributions</button>` + (!F.id && !F.nc && C.tarifs(R).length && C.tarifs(R)[0].des < moisC() ? `<div class="lab">Contribue depuis</div>${puces('deb', [['debut', maj(moisN(C.tarifs(R)[0].des))], ['mois', maj(moisN(moisC()))]])}` : '') + err() + '<button class="btn vif large" data-a="okMembre">Enregistrer</button>'
   + (F.id ? `<button class="btn rouge large" style="margin-top:10px" data-a="retirerMembre">${F.sur ? 'Confirmer le retrait' : 'Retirer du groupe'}</button>` : '');
 f.fregle = () => tete(F.id ? 'Modifier la règle' : 'Nouvelle règle') + champ('titre', 'Ce qui est puni') + `<div class="deux"><div>${champ('art', 'Article <i>facultatif</i>', 'inputmode="numeric"')}</div>${pas('av', 'Avertissements', 0, 9)}</div><div class="lab">Punition</div>${typePun(true)}<div class="deux">${quantite()}${pas('delai', 'Délai en jours', 0, 90)}</div>${err()}<button class="btn vif large" data-a="okRegle">Enregistrer</button>`
   + (F.id ? `<button class="btn rouge large" style="margin-top:10px" data-a="retirerRegle">${F.sur ? 'Confirmer le retrait' : 'Retirer la règle'}</button>` : '');
@@ -357,17 +357,17 @@ function message(t) {
   if (t === 'rappel') { const s = { ...sanction(F.id) }; s.st = st(s);
     return `Bonjour ${nom(s.mid)},\n\nPetit rappel de la discipline de Glad.\nMotif : ${s.motif}\nPunition : ${resteTxt(s)}\n${s.st.retard ? `Le délai est passé depuis le ${jm(s.st.echeance)}. Le règlement ne permet pas de prester avant d'avoir réglé.` : `À régler au plus tard le ${jm(s.st.echeance)}.`}\n\nMerci.`; }
   if (t === 'groupe') {
-    const { G, K, tG, tK } = impayes(F.ret), pun = F.quoi !== 'con' && G.length, con = F.quoi !== 'pun' && K.length, deux = pun && con, cm = ceMois();
+    const { G, K, tG, tK } = impayes(F.ret), pun = F.quoi !== 'con' && G.length, con = F.quoi !== 'pun' && K.length, deux = pun && con, cm = moisC();
     const P1 = !pun ? '' : `*${deux ? '1. ' : ''}PUNITIONS ${F.ret ? 'EN RETARD' : 'À RÉGLER'}*\n\n` + G.map(p => `*${nom(p.mid)}*${p.reste ? ' : ' + fc(p.reste) : ''}\n` + p.x.sort((a, b) => a.jour < b.jour ? -1 : 1).map(s => `- ${s.motif} : ${resteTxt(s)}, ${s.st.retard ? 'en retard depuis le' : 'avant la fin du'} ${jm(s.st.echeance)}`).join('\n')).join('\n\n') + `\n\n*Total des punitions : ${fc(tG)}*`;
     const P2 = !con ? '' : `*${deux ? '2. ' : ''}${LC().toUpperCase()} ${F.ret ? 'EN RETARD' : 'À COMPLÉTER'}*\n\n` + K.map(p => `*${nom(p.mid)}* : ${fc(p.reste)}\n` + p.mois.map(k => `- ${maj(moisN(k.ym))} : ${k.paye ? 'il manque ' : ''}${fc(k.reste)}${k.ym < cm ? ', en retard' : ''}`).join('\n')).join('\n\n') + `\n\n*Total ${LC() === 'Contributions' ? 'des contributions' : LC()} : ${fc(tK)}*`;
     return `*GLAD : situation au ${jm(auj())}*\n\n` + [P1, P2].filter(Boolean).join('\n\n━━━━━━━━━━━━━━\n\n') + (pun && F.ret ? '\n\nSelon le règlement, on ne preste pas avant d\'avoir réglé ses punitions.' : '') + '\n\nMerci.';
   }
   if (t === 'dossier') {
-    const l = b.S.filter(s => s.mid === F.mid && !s.st.regle).sort((a, b) => a.jour < b.jour ? -1 : 1), c = contribDe(F.mid), k = c ? c.mois.filter(x => x.reste && x.ym <= ceMois()) : [], n = l.reduce((t, s) => t + s.st.reste, 0);
+    const l = b.S.filter(s => s.mid === F.mid && !s.st.regle).sort((a, b) => a.jour < b.jour ? -1 : 1), c = contribDe(F.mid), k = c ? c.mois.filter(x => x.reste && x.ym <= moisC()) : [], n = l.reduce((t, s) => t + s.st.reste, 0);
     return `Bonjour ${nom(F.mid)},\n\nVoici votre situation dans le groupe Glad au ${jm(auj())}.\n\n` + [l.length ? '*Punitions*\n' + l.map(s => `- ${s.motif} : ${resteTxt(s)}, ${s.st.retard ? 'en retard depuis le' : 'avant la fin du'} ${jm(s.st.echeance)}`).join('\n') + (n ? `\nTotal : ${fc(n)}` : '') : '', k.length ? `*${LC()}*\n` + k.map(x => `- ${maj(moisN(x.ym))} : il manque ${fc(x.reste)}`).join('\n') + `\nTotal : ${fc(c.reste)}` : ''].filter(Boolean).join('\n\n') + (n && k.length ? `\n\n*Total général : ${fc(n + c.reste)}*` : '') + '\n\nMerci.';
   }
-  if (t === 'contrib') return `*GLAD : ${LC() === 'Contributions' ? 'contributions' : LC()} à compléter* (${jm(auj())})\n\n` + contribs().filter(x => x.c.reste).map(x => `- ${x.m.nom} : ${fc(x.c.reste)} (${x.c.mois.filter(k => k.ym <= ceMois() && k.reste).map(k => moisN(k.ym)).join(', ')})`).join('\n') + '\n\nMerci pour votre soutien à la caisse du groupe.';
-  if (t === 'crappel') { const c = contribDe(F.mid); return `Bonjour ${nom(F.mid)},\n\nPetit rappel du groupe Glad.\n*${LC()}*\n${c.mois.filter(k => k.ym <= ceMois() && k.reste).map(k => `- ${moisN(k.ym)} : il manque ${fc(k.reste)}`).join('\n')}\nTotal : ${fc(c.reste)}\n\nMerci.`; }
+  if (t === 'contrib') return `*GLAD : ${LC() === 'Contributions' ? 'contributions' : LC()} à compléter* (${jm(auj())})\n\n` + contribs().filter(x => x.c.reste).map(x => `- ${x.m.nom} : ${fc(x.c.reste)} (${x.c.mois.filter(k => k.ym <= moisC() && k.reste).map(k => moisN(k.ym)).join(', ')})`).join('\n') + '\n\nMerci pour votre soutien à la caisse du groupe.';
+  if (t === 'crappel') { const c = contribDe(F.mid); return `Bonjour ${nom(F.mid)},\n\nPetit rappel du groupe Glad.\n*${LC()}*\n${c.mois.filter(k => k.ym <= moisC() && k.reste).map(k => `- ${moisN(k.ym)} : il manque ${fc(k.reste)}`).join('\n')}\nTotal : ${fc(c.reste)}\n\nMerci.`; }
   const l = b.S.filter(s => t === 'bloques' ? s.st.retard : !s.st.regle), par = {};
   l.forEach(s => (par[s.mid] = par[s.mid] || []).push(s));
   const noms = Object.entries(par).sort((a, b) => nom(a[0]).localeCompare(nom(b[0]), 'fr')), tot = x => x.reduce((n, s) => n + s.st.reste, 0);
@@ -380,17 +380,19 @@ const moisN = ym => MOISL[+ym.slice(5) - 1] + ' ' + ym.slice(0, 4), ceMois = () 
 let moisVu = '';
 /* Le nom de la contribution, choisi par le groupe et partagé entre les téléphones (fiche « nomc »). LCh : version sûre pour l'affichage. */
 const LC = () => (R.nomc && !R.nomc.x && R.nomc.nom) || 'Contributions', LCh = () => esc(LC()), ENC = () => LC() === 'Contributions' ? 'Encaisser une contribution' : 'Encaisser : ' + LCh();
-const contribDe = mid => C.tarifs(R).length && R[mid] ? C.contribution(R, { id: mid, ...R[mid] }, ceMois()) : null;
+/* Le mois à payer : le mois en cours ou, tant que les contributions n'ont pas commencé, leur premier mois. Le même partout : caisse, fiche, état, messages. */
+const moisC = () => { const T = C.tarifs(R), m = ceMois(); return T.length && T[0].des > m ? T[0].des : m; };
+const contribDe = mid => C.tarifs(R).length && R[mid] ? C.contribution(R, { id: mid, ...R[mid] }, moisC()) : null;
 const resteContrib = mid => { const c = contribDe(mid); return c ? c.reste : 0; }, petitContrib = mid => { const n = resteContrib(mid); return n ? `<small class="t-a">${LCh()} : ${fc(n)}</small>` : ''; };
-const contribs = () => C.tarifs(R).length ? membres().filter(m => !m.nc).map(m => ({ m, c: C.contribution(R, m, ceMois()) })) : [];
+const contribs = () => C.tarifs(R).length ? membres().filter(m => !m.nc).map(m => ({ m, c: C.contribution(R, m, moisC()) })) : [];
 const etatMois = (c, ym) => c.mois.find(k => k.ym === ym) || null;
 function carteContrib() {
   const T = C.tarifs(R); if (!T.length) return '';
-  const l = contribs(), ret = l.filter(x => x.c.retard), m = ceMois(), ouvert = T[0].des <= m, ok = l.filter(x => !x.c.reste).length;
+  const l = contribs(), ret = l.filter(x => x.c.retard), m = moisC(), ouvert = T[0].des <= m, ok = l.filter(x => !x.c.reste).length;
   return `<section><h2>${LCh()}</h2><div class="carte"><button class="ligne" data-a="page" data-v="caisse"><div class="m"><b>${ouvert ? maj(moisN(m)) : 'Début en ' + moisN(T[0].des)}</b><small>${ouvert ? `${ok} sur ${l.length} à jour` : fc(C.tarif(T, T[0].des)) + ' par mois'}</small>${ret.length ? `<small class="t-r">${pl(ret.length, 'personne')} en retard d'un mois ou plus</small>` : ''}</div>${ic('droite')}</button></div></section>`;
 }
 P.caisse = () => {
-  const b = C.bilan(R, auj()), T = C.tarifs(R), k = C.caisseContrib(R), cm = ceMois();
+  const b = C.bilan(R, auj()), T = C.tarifs(R), k = C.caisseContrib(R), cm = moisC();
   let h = `<header><div class="top"><h1>Caisse</h1>${chef() && T.length ? `<button class="rond" data-a="ftarif" aria-label="Montant des contributions">${ic('reglages')}</button>` : ''}</div>
   <div class="heros"><div><b>${fc(b.caisse + k)}</b><span>${LCh()} ${fc(k)}, punitions ${fc(b.caisse)}${b.piles ? ', et ' + piles(b.piles) : ''}</span></div></div>
   ${T.length ? '<div class="rang"><button class="btn vif" data-a="cpayer">' + ENC() + '</button></div>' : ''}</header><section>`;
@@ -413,7 +415,7 @@ const totalTarif = () => `<b>${fc(entier(F.fcr) * F.nb)} par mois</b><span class
 /** Montre à l'avance quels mois ce versement remplit. */
 function suiteContrib() {
   const n = entier(F.mt); if (!n || !F.mid) return '';
-  const av = contribDe(F.mid), ap = C.contribution({ ...R, _: { k: 'cv', mid: F.mid, n, c: Infinity } }, { id: F.mid, ...R[F.mid] }, ceMois());
+  const av = contribDe(F.mid), ap = C.contribution({ ...R, _: { k: 'cv', mid: F.mid, n, c: Infinity } }, { id: F.mid, ...R[F.mid] }, moisC());
   const l = ap.mois.filter(k => k.paye > (etatMois(av, k.ym) || { paye: 0 }).paye), vus = l.slice(0, 6);
   return `<div class="res ${ap.reste ? 'a' : 'v'}"><b>${ap.reste ? 'Reste ' + fc(ap.reste) : ap.avance ? fc(ap.avance) + ' d\'avance' : 'À jour'}</b><span class="doux">${vus.map(k => `${maj(moisN(k.ym))} : ${k.reste ? fc(k.paye) + ' sur ' + fc(k.du) : 'complet'}`).join('<br>')}${l.length > 6 ? `<br>et ${l.length - 6} autres mois` : ''}</span></div>`;
 }
@@ -422,11 +424,11 @@ f.fnomc = () => tete('Nom de la contribution') + champ('nom', 'Comment l\'appele
 f.cpayer = () => {
   if (!F.mid) return tete(ENC()) + '<div class="lab">Qui donne ?</div>' + contribs().sort((a, b) => b.c.reste - a.c.reste).map(({ m, c }) => `<button class="choix" data-a="cpayeur" data-v="${m.id}"><div class="m"><b>${esc(m.nom)}</b></div><div class="d">${c.reste ? 'Manque ' + fc(c.reste) : c.avance ? fc(c.avance) + ' d\'avance' : 'À jour'}</div></button>`).join('') + (chef() ? `<button class="btn large" style="margin-top:10px" data-a="fmembre">${ic('plus')}Ajouter une personne</button>` : '');
   const c = contribDe(F.mid), T = C.tarifs(R), u = T[T.length - 1], s = [...new Set([u.fc, c.reste, u.fc * u.nb].filter(Boolean))].sort((a, b) => a - b);
-  return tete(esc(nom(F.mid))) + `<p class="doux">${c.reste ? 'Il manque ' + fc(c.reste) + ' jusqu\'à ' + moisN(ceMois()) + '.' : 'À jour. Ce versement comptera pour les mois à venir.'}</p>${montant('mt', 'Montant reçu en francs')}
+  return tete(esc(nom(F.mid))) + `<p class="doux">${c.reste ? 'Il manque ' + fc(c.reste) + ' jusqu\'à ' + moisN(moisC()) + '.' : 'À jour. Ce versement comptera pour les mois à venir.'}</p>${montant('mt', 'Montant reçu en francs')}
   <div class="puces" style="margin-top:10px">${s.map(x => `<button class="puce" data-a="cmontant" data-v="${x}">${fc(x)}</button>`).join('')}</div><div id="suite">${suiteContrib()}</div>${err()}<button class="btn vif large" data-a="okContrib">Enregistrer</button>`;
 };
 f.cmembre = () => {
-  const c = contribDe(F.mid), cm = ceMois();
+  const c = contribDe(F.mid), cm = moisC();
   return tete(LCh()) + `<div class="res ${c.reste ? 'a' : 'v'}" style="margin:0 0 14px"><b>${esc(nom(F.mid))}</b><span class="doux">${c.reste ? 'Il manque ' + fc(c.reste) + '.' : 'À jour.'}${c.avance ? ' ' + fc(c.avance) + ' d\'avance.' : ''} ${fc(c.total)} donnés en tout.</span></div>
   ${c.mois.length ? `<div class="carte">${c.mois.slice().reverse().map(k => `<div class="ligne">${pile(k.paye / k.du, !k.reste ? 'var(--vert)' : k.ym < cm ? 'var(--rouge)' : 'var(--ambre)')}<div class="m"><b>${maj(moisN(k.ym))}</b><small>${fc(k.paye)} sur ${fc(k.du)}</small></div><div class="d">${k.reste ? k.ym > cm ? '<small class="t-v">Avance</small>' : fc(k.reste) + `<small class="${k.ym < cm ? 't-r' : 't-a'}">${k.ym < cm ? 'En retard' : 'Manque'}</small>` : '<small class="t-v">Complet</small>'}</div></div>`).join('')}</div>` : `<p class="doux">Rien à payer avant ${moisN(C.tarifs(R)[0].des)}.</p>`}
   ${c.v.length ? `<div class="lab">Versements</div><div class="carte">${c.v.slice().reverse().map(v => `<div class="ligne"><div class="m"><b>${fc(v.n)}</b><small>${jmT(v.c)}${v.par ? ' · reçu par ' + esc(v.par) : ''}</small></div><button class="lien" data-a="supprimer" data-v="${v.id}">${F.sur === v.id ? 'Confirmer ?' : 'Retirer'}</button></div>`).join('')}</div>` : ''}
@@ -450,7 +452,7 @@ function punitionOk() {
 const A = {
   page: v => { page = v; dessiner(); scrollTo(0, 0); }, filtre: v => { filtre = v; dessiner(); }, fermer,
   reglages: () => feuille('reglages', { theme: cf.theme || 'auto' }),
-  mois: v => { const T = C.tarifs(R), a = moisVu || (ceMois() < T[0].des ? T[0].des : ceMois()), n = C.moisPlus(a, +v); if (n >= T[0].des && n <= C.moisPlus(ceMois(), 24)) { moisVu = n; dessiner(); } },
+  mois: v => { const T = C.tarifs(R), a = moisVu || (moisC() < T[0].des ? T[0].des : moisC()), n = C.moisPlus(a, +v); if (n >= T[0].des && n <= C.moisPlus(moisC(), 24)) { moisVu = n; dessiner(); } },
   ftarif: () => { const T = C.tarifs(R), u = T[T.length - 1]; feuille('ftarif', { fcr: String(u ? u.fc : 500), nb: u ? u.nb : 4, des: u || +auj().slice(8) > 20 ? C.moisPlus(ceMois(), 1) : ceMois() }); },
   desMois: v => { const n = C.moisPlus(F.des, +v); if (n >= C.moisPlus(ceMois(), -24) && n <= C.moisPlus(ceMois(), 12)) { F.des = n; refaire(); } },
   okTarif: () => { const n = entier(F.fcr), t = fc(n * F.nb) + ' par mois dès ' + moisN(F.des) + '.'; if (!n) return faute('Écrivez le montant par répétition.'); if (poser({ ['ct' + F.des]: { k: 'ct', fc: n, nb: F.nb, des: F.des, x: 0 } })) { moisVu = ''; fermer(); toast(t); } },

@@ -14,12 +14,12 @@ function etatDe(mid) {
   const re = V('e').filter(e => (e.mid || R[e.sid]?.mid) === mid);
   if (re.length) tables.push({ titre: 'Avances rendues', cols: [{ t: 'Date', l: 48 }, { t: 'Rendu par', l: 326 }, { t: 'Montant', l: 70, d: 1 }], lignes: re.map(e => [dt(e.c), e.par || '', F2(e.n)]) });
   if (co && !co.hors && co.mois.length) { const s = k => co.mois.reduce((t, x) => t + x[k], 0);
-    tables.push({ titre: LC(), cols: [{ t: 'Mois', l: 200 }, { t: 'Dû', l: 80, d: 1 }, { t: 'Donné', l: 80, d: 1 }, { t: 'Reste', l: 84, d: 1 }], lignes: co.mois.map(k => [maj(moisN(k.ym)), F2(k.du), F2(k.paye), k.ym > ceMois() ? { v: 'Avance', c: 'vert' } : { v: F2(k.reste), c: !k.reste ? 'vert' : k.ym < ceMois() ? 'rouge' : 'ambre' }]), total: ['Reste jusqu\'à ' + moisN(ceMois()), '', F2(co.total), F2(co.reste)] }); }
+    tables.push({ titre: LC(), cols: [{ t: 'Mois', l: 200 }, { t: 'Dû', l: 80, d: 1 }, { t: 'Donné', l: 80, d: 1 }, { t: 'Reste', l: 84, d: 1 }], lignes: co.mois.map(k => [maj(moisN(k.ym)), F2(k.du), F2(k.paye), k.ym > moisC() ? { v: 'Avance', c: 'vert' } : { v: F2(k.reste), c: !k.reste ? 'vert' : k.ym < moisC() ? 'rouge' : 'ambre' }]), total: ['Reste jusqu\'à ' + moisN(moisC()), '', F2(co.total), F2(co.reste)] }); }
   const avt = V('a').filter(a => a.mid === mid);
   if (avt.length) tables.push({ titre: 'Avertissements', cols: [{ t: 'Date', l: 48 }, { t: 'Règle', l: 396 }], lignes: avt.map(a => [dt(a.c), R[a.rid]?.titre || 'Règle retirée']) });
   const bl = l.some(s => s.st.retard);
   return { titre: 'ÉTAT DE COMPTE', nom: nom(mid), role: R[mid].role || '', date: 'Situation au ' + dj(auj()).slice(0, 6) + auj().slice(0, 4), par: cf.nom, unite: 'Montants en francs congolais (FC)',
-    boites: [['Punitions dues', F2(som('du')), ''], ['Punitions payées', F2(som('garde')), 'vert'], ['Reste à payer', F2(reste), reste ? 'rouge' : 'vert'], ...(co && !co.hors ? [[LC() === 'Contributions' ? 'Contributions à compléter' : LC(), F2(co.reste), co.reste ? 'rouge' : 'vert']] : [])],
+    boites: [['Punitions à payer', F2(reste), reste ? 'rouge' : 'vert'], ...(co && !co.hors ? [[LC().length > 14 ? LC() : LC() + ' à payer', F2(co.reste), co.reste ? 'rouge' : 'vert']] : []), ['Déjà payé en tout', F2(som('garde') + (co && !co.hors ? co.total : 0)), 'vert'], ['TOTAL À PAYER', F2(reste + (co && !co.hors ? co.reste : 0)), reste + (co && !co.hors ? co.reste : 0) ? 'rouge' : 'vert']],
     note: (bl ? 'Ne peut pas prester avant d\'avoir réglé (délai dépassé).' : 'Peut prester.') + (av ? ' Avance de ' + F2(av) + ' FC, à déduire de la prochaine punition.' : ''), tables };
 }
 function etatHtml(e) {

@@ -1,6 +1,6 @@
 """Faux dossier de 45 punitions, pour l'essai de l'état de compte sur plusieurs pages."""
 import json
-R = {'p1': dict(k='p', fc=600, c=1, u=1), 'm1': dict(k='m', nom='Sr Dossier Très Long É.', role='Chantre', c=1, u=1), 'ct': dict(k='ct', fc=500, nb=4, des='2026-10', c=1, u=1), 'cv1': dict(k='cv', mid='m1', n=3200, par='Trésorière', c=1798700000000, u=1)}
+R = {'p1': dict(k='p', fc=600, c=1, u=1), 'm1': dict(k='m', nom='Sr Dossier Très Long É.', role='Chantre', c=1, u=1), 'ct': dict(k='ct', fc=500, nb=4, des='2027-01', c=1, u=1), 'cv1': dict(k='cv', mid='m1', n=3200, par='Trésorière', c=1798700000000, u=1)}
 M = ["Arrivée après la prière matinale", "Consigne d'habillement non suivie pendant le culte du dimanche et la répétition de la veille", "Dérangement léger", "Absence sans prévenir"]
 for i in range(45):
     pile = i % 2 == 0

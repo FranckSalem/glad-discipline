@@ -68,7 +68,7 @@ final class Etat {
     for (int i = 0; i < bs.length(); i++) {
       JSONArray q = bs.getJSONArray(i); float g = M + i * (w + 8);
       f.setStyle(Paint.Style.STROKE); f.setStrokeWidth(1); f.setColor(TRAIT); c.drawRoundRect(new RectF(g, y, g + w, y + 48), 6, 6, f);
-      style(8.5f, false, DOUX); c.drawText(android.text.TextUtils.ellipsize(q.getString(0), p, w - 14, android.text.TextUtils.TruncateAt.END).toString(), g + 9, y + 17, p); style(15, true, coul(q.getString(2))); c.drawText(q.getString(1) + "\u00a0FC", g + 9, y + 37, p);
+      style(8f, false, DOUX); c.drawText(android.text.TextUtils.ellipsize(q.getString(0), p, w - 14, android.text.TextUtils.TruncateAt.END).toString(), g + 9, y + 17, p); style(15, true, coul(q.getString(2))); c.drawText(q.getString(1) + "\u00a0FC", g + 9, y + 37, p);
     }
     y += 58; style(10.5f, false, ENCRE); n = bloc(e.optString("note"), L - 2 * M, false); poser(n, M, y); y += n.getHeight() + 6;
     JSONArray ts = e.getJSONArray("tables");
