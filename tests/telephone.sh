@@ -38,6 +38,8 @@ toucher "Membres"; toucher "Ajouter un membre"; toucher f-nom; adb shell input t
 toucher "|p_m"; adb shell input text 3; adb shell input keyevent 4; sleep 1; toucher "|f_m"; adb shell input text 1500; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 700; sleep 1; toucher "Enregistrer"; sleep 1
 adb shell input swipe 500 900 500 1700; sleep 1; toucher "Voir son"; sleep 1; vue 7-etat; adb shell input swipe 500 1700 500 300; adb shell input swipe 500 1700 500 300; sleep 2; toucher "Enregistrer le PDF"; sleep 4; toucher "SAVE|"; sleep 4
 F=$(adb shell find /sdcard/Download /sdcard/Documents -name "'*.pdf'" 2>/dev/null | head -1 | tr -d '\r'); echo "rapport : $F"; adb pull "$F" essai/etat.pdf; pdftoppm -r 80 -png essai/etat.pdf essai/pdf && cp essai/pdf-1.png essai/8-pdf.png && pdftotext essai/etat.pdf - | tr '\n' ' ' | grep -q "Essai Personne.*Ancienne punition" || { echo "ECHEC : PDF illisible"; exit 1; }
+# Règlement : page affichée si le texte est fourni (absent du dépôt public)
+adb logcat -d | grep -E "Uncaught|SyntaxError|ReferenceError" | grep -i asset && { echo "ECHEC : erreur dans la page"; exit 1; }
 # Long dossier, écrit directement dans l'application (l'émulateur le permet)
 adb root >/dev/null; sleep 4; adb shell am force-stop $P; python3 tests/dossier_long.py > essai/fiches.json; adb push essai/fiches.json /data/data/$P/files/fiches.json >/dev/null
 adb shell "chown \$(stat -c %u:%g /data/data/$P/files) /data/data/$P/files/fiches.json; restorecon /data/data/$P/files/fiches.json; rm -f /sdcard/Download/*.pdf"

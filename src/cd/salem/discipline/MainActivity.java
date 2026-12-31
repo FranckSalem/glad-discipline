@@ -113,6 +113,22 @@ public class MainActivity extends Activity {
       } catch (Exception e) { android.util.Log.e("Discipline", "rapport", e); return false; }
     }
 
+    /** Ouvre un document fourni avec l'application dans le lecteur PDF du téléphone, ou propose de l'envoyer. */
+    @JavascriptInterface public boolean document(String source, String nom) {
+      try {
+        File d = new File(getCacheDir(), "rapports"); d.mkdirs();
+        java.io.InputStream in = getAssets().open(source); java.io.FileOutputStream o = new java.io.FileOutputStream(new File(d, nom));
+        try { byte[] b = new byte[8192]; for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n); } finally { in.close(); o.close(); }
+        Uri u = new Uri.Builder().scheme("content").authority("cd.salem.discipline.fichiers").appendPath(nom).build();
+        try { startActivity(new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/pdf").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)); }
+        catch (ActivityNotFoundException e) {
+          Intent s = new Intent(Intent.ACTION_SEND).setType("application/pdf").putExtra(Intent.EXTRA_STREAM, u).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+          s.setClipData(ClipData.newRawUri("", u)); startActivity(Intent.createChooser(s, "Envoyer"));
+        }
+        return true;
+      } catch (Exception e) { android.util.Log.e("Discipline", "document", e); return false; }
+    }
+
     @JavascriptInterface public boolean sombre() { return (getResources().getConfiguration().uiMode & 0x30) == 0x20; }
 
     @JavascriptInterface public void notifs() {

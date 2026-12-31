@@ -4,6 +4,7 @@ set -euo pipefail
 cd "$(dirname "$0")"
 P=/usr/lib/android-sdk/platforms/android-23/android.jar
 rm -rf build && mkdir -p build/gen build/cls build/dex
+[ -f web/roi.js ] || echo "const ROI = null;" > web/roi.js
 [ -f web/membres.js ] || echo "const MEMBRES = [];" > web/membres.js
 aapt package -f -m -J build/gen -M AndroidManifest.xml -S res -A web -I $P -F build/brut.apk
 javac -nowarn --release 8 -Xlint:-options -encoding UTF-8 -cp $P -d build/cls build/gen/cd/salem/discipline/R.java src/cd/salem/discipline/*.java

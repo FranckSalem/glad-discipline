@@ -6,7 +6,7 @@ Application Android du groupe de louange Glad (Paroisse Ditalala) : sanctions du
 
 Les téléphones écrivent dans un seul fichier, `donnees.glad`, sur la branche `donnees` de ce dépôt. Ce fichier est chiffré (AES-256) avec le mot de passe du groupe : les visiteurs du dépôt ne peuvent lire ni les noms ni les montants. **N'effacez pas la branche `donnees`.**
 
-Ne mettez jamais dans ce dépôt : le mot de passe du groupe, une clé GitHub, la clé de signature, ou `web/membres.js` (la liste des membres).
+Ne mettez jamais dans ce dépôt : le mot de passe du groupe, une clé GitHub, la clé de signature, `web/membres.js` (la liste des membres), ou `web/roi.js` et `web/reglement.pdf` (le règlement ; `python3 outils/roi.py fichier.pdf` les recrée).
 
 ## Compiler
 

@@ -5,3 +5,6 @@ essai/
 *.keystore
 # Les noms des membres ne vont jamais dans le dépôt public
 web/membres.js
+# Ni le texte du règlement (outils/roi.py le recrée depuis le PDF)
+web/roi.js
+web/reglement.pdf
