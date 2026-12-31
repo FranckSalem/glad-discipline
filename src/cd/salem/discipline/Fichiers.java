@@ -14,7 +14,7 @@ public class Fichiers extends ContentProvider {
   static final String MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
   private File f(Uri u) { return new File(new File(getContext().getCacheDir(), "rapports"), new File(String.valueOf(u.getLastPathSegment())).getName()); }
   @Override public boolean onCreate() { return true; }
-  @Override public String getType(Uri u) { return MIME; }
+  @Override public String getType(Uri u) { return String.valueOf(u.getLastPathSegment()).endsWith(".pdf") ? "application/pdf" : MIME; }
   @Override public ParcelFileDescriptor openFile(Uri u, String m) throws FileNotFoundException { return ParcelFileDescriptor.open(f(u), ParcelFileDescriptor.MODE_READ_ONLY); }
   @Override public Cursor query(Uri u, String[] p, String s, String[] a, String o) {
     if (p == null) p = new String[] {"_display_name", "_size"};

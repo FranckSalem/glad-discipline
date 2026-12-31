@@ -202,6 +202,7 @@ f.membre = () => {
   const dues = l.filter(s => !s.st.regle), finies = l.filter(s => s.st.regle), P = paiementsDe(F.mid), retirer = (id, a = 'supprimer') => `<button class="lien" data-a="${a}" data-v="${id}">${F.sur === id ? 'Confirmer ?' : 'Retirer'}</button>`;
   return tete(esc(nom(F.mid))) + `<div class="res ${r || bl ? 'a' : 'v'}" style="margin:0"><b>${r ? 'Doit ' + fc(r) : dues.length ? 'Punition à faire' : 'À jour'}</b><span class="doux">${som('du') ? `${fc(som('du'))} de punitions, ${fc(som('garde'))} payés. ` : ''}${bl ? 'Ne peut pas prester avant de régler.' : 'Peut prester.'}</span></div>
   <div class="rang" style="margin-bottom:16px">${chef() ? '<button class="btn vif" data-a="nouvellePour">Ajouter une punition</button>' : ''}${r ? `<button class="btn ${chef() ? '' : 'vif'}" data-a="payerPour">Encaisser</button>` : ''}</div>
+  <button class="btn large" style="margin:-6px 0 16px" data-a="etat">${ic('regles')}Voir son état de compte</button>
   ${avn ? `<div class="carte"><div class="ligne"><div class="m"><b>Avance : ${fc(avn)}</b><small>Déduite de sa prochaine punition</small></div><button class="lien" data-a="rendre">${F.sur === 'rendre' ? 'Confirmer ?' : 'Rendre'}</button></div></div>` : ''}
   ${dues.length ? `<div class="lab">Punitions à régler : ${dues.length}</div><div class="carte">${dues.map(s => ligneS(s, false)).join('')}</div>` : l.length ? '' : '<p class="doux">Aucune punition.</p>'}
   ${P.length ? `<div class="lab">Paiements</div><div class="carte">${P.map(g => { const p = g.filter(v => v.type === 'pile').reduce((t, v) => t + v.n, 0), n = g.filter(v => v.type === 'fc').reduce((t, v) => t + v.n, 0);
@@ -212,6 +213,7 @@ f.membre = () => {
   ${av.length ? `<div class="lab">Avertissements</div><div class="carte">${av.map(a => `<div class="ligne"><div class="m"><b>${esc(R[a.rid]?.titre || 'Règle retirée')}</b><small>${jmT(a.c)}${a.par ? ' · par ' + esc(a.par) : ''}</small></div>${chef() ? retirer(a.id) : ''}</div>`).join('')}</div>` : ''}
   ${chef() ? `<button class="btn large" data-a="anciennes" data-v="${F.mid}">Ajouter une ancienne punition</button><button class="btn large" style="margin-top:10px" data-a="fmembre" data-v="${F.mid}">Modifier le membre</button>` : ''}`;
 };
+f.etat = () => tete('État de compte') + etatHtml(etatDe(F.mid)) + `<button class="btn vif large" data-a="okEtat" data-v="envoyer">${ic('envoi')}Envoyer en PDF</button><button class="btn large" style="margin-top:10px" data-a="okEtat" data-v="garder">Enregistrer le PDF</button>`;
 f.fmembre = () => tete(F.id ? 'Modifier le membre' : 'Nouveau membre') + champ('nom', 'Nom', 'placeholder="Ex. : Sr Ruth K."') + champ('role', 'Fonction <i>facultatif</i>', 'placeholder="Ex. : dirigeant, habillement"') + `<button class="coche ${F.nc ? '' : 'ici'}" data-a="contribue"><i>${ic('ok')}</i>Participe aux contributions</button>` + (!F.id && !F.nc && C.tarifs(R).length && C.tarifs(R)[0].des < ceMois() ? `<div class="lab">Contribue depuis</div>${puces('deb', [['debut', maj(moisN(C.tarifs(R)[0].des))], ['mois', maj(moisN(ceMois()))]])}` : '') + err() + '<button class="btn vif large" data-a="okMembre">Enregistrer</button>'
   + (F.id ? `<button class="btn rouge large" style="margin-top:10px" data-a="retirerMembre">${F.sur ? 'Confirmer le retrait' : 'Retirer du groupe'}</button>` : '');
 f.fregle = () => tete(F.id ? 'Modifier la règle' : 'Nouvelle règle') + champ('titre', 'Ce qui est puni') + `<div class="deux"><div>${champ('art', 'Article <i>facultatif</i>', 'inputmode="numeric"')}</div>${pas('av', 'Avertissements', 0, 9)}</div><div class="lab">Punition</div>${typePun(true)}<div class="deux">${quantite()}${pas('delai', 'Délai en jours', 0, 90)}</div>${err()}<button class="btn vif large" data-a="okRegle">Enregistrer</button>`
@@ -426,6 +428,8 @@ const A = {
     const n = F.mids.length, id = F.id; if (poser(o)) { if (v === 'encore') { Object.assign(F, { rid: '', libre: false, motif: '', precis: '', autre: '', mt: '', type: 'pile', qte: 1, delai: 7, err: '' }); dessiner(); refaire(); $('.feuille').scrollTop = 0; } else fermer(); toast(id ? 'Sanction modifiée.' : n > 1 ? n + ' sanctions enregistrées.' : 'Sanction enregistrée.'); }
   },
   payer: () => encaisser(''), payeur: v => encaisser(v), payerPour: () => encaisser(F.mid), payerCelle: () => encaisser(R[F.id].mid, F.id),
+  etat: () => feuille('etat', { mid: F.mid }),
+  okEtat: v => { const n = nom(F.mid).replace(/[^\p{L}\d ._-]/gu, '').replace(/[. ]+$/, ''); if (!Native.rapport(JSON.stringify(etatDe(F.mid)), `Etat de compte ${n} ${auj()}.pdf`, v === 'envoyer')) toast("Le PDF n'a pas pu être préparé."); },
   cible: v => { F.sid = v; F.err = ''; refaire(); },
   remis: () => { F.remis = !F.remis; refaire(); },
   okPayer: () => {

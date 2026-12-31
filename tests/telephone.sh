@@ -6,7 +6,7 @@ fin() {
   # Petites images et textes dans le journal, pour relire l'essai sans télécharger
   echo "TEXTES $(voir | grep -oE ' (text|package)="[^"]+"' | sort -u | tr '\n' ' ')"
   ffmpeg -v error -i essai/ouverture.mp4 -vf "fps=2,scale=150:-1,tile=8x2" -frames:v 1 -y essai/film.jpg
-  for i in film echec 2-accueil 4-cle 5-reponse 6-enregistrer; do [ -f essai/$i.png ] && ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; [ -f essai/$i.jpg ] && echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done
+  for i in film echec 2-accueil 4-cle 5-reponse 6-enregistrer 7-etat; do [ -f essai/$i.png ] && ffmpeg -v error -i essai/$i.png -vf scale=300:-1 -y essai/$i.jpg; [ -f essai/$i.jpg ] && echo "IMAGE $i $(base64 -w0 essai/$i.jpg)"; done; [ -f essai/8-pdf.png ] && ffmpeg -v error -i essai/8-pdf.png -q:v 4 -y essai/8-pdf.jpg && echo "IMAGE 8-pdf $(base64 -w0 essai/8-pdf.jpg)"
 }
 journal() { adb logcat -d -b all | grep -E 'cd\.salem|am_crash|am_anr|am_proc_died|wm_set_resumed|wm_finish|wm_task_to_back|wm_pause|lowmemorykiller|crash_dump|Renderer' | cut -c1-230 | tail -70 | sed 's/^/JOURNAL /'; }
 trap 'fin; journal' EXIT
@@ -31,6 +31,12 @@ voir > essai/fin.xml
 adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; for i in $(seq 25); do voir | grep -q 'text="Caisse des punitions"' && break; sleep 2; done; sleep 12; adb shell input tap 540 1100; sleep 2; adb shell input swipe 500 1500 500 500; sleep 2; toucher "Rapport Excel"; sleep 1; toucher "Enregistrer sur le"; sleep 4; vue 6-enregistrer; toucher "SAVE|"; sleep 4
 F=$(adb shell find /sdcard/Download /sdcard/Documents -name "'*.xlsx'" 2>/dev/null | head -1 | tr -d '\r'); echo "rapport : $F"
 adb pull "$F" essai/rapport.xlsx; unzip -tq essai/rapport.xlsx || { echo "ECHEC : rapport illisible"; exit 1; }
+# État de compte en PDF, avec de vraies saisies
+adb shell am force-stop $P; adb shell am start -n $P/.MainActivity >/dev/null; for i in $(seq 25); do voir | grep -q 'text="Caisse des punitions"' && break; sleep 2; done; sleep 12; adb shell input tap 540 1100; sleep 2
+toucher "Membres"; toucher "Ajouter un membre"; toucher f-nom; adb shell input text Essai%sPersonne; adb shell input keyevent 4; sleep 1; toucher "Enregistrer"; sleep 1; toucher "Essai Personne"; adb shell input swipe 500 1700 500 900; sleep 1; toucher "Ajouter une ancienne"
+toucher "Piles, Essai"; adb shell input text 3; adb shell input keyevent 4; sleep 1; toucher "Francs, Essai"; adb shell input text 1500; adb shell input keyevent 4; sleep 1; adb shell input swipe 500 1700 500 700; sleep 1; toucher "Enregistrer"; sleep 1
+adb shell input swipe 500 900 500 1700; sleep 1; toucher "Voir son"; sleep 1; vue 7-etat; adb shell input swipe 500 1700 500 300; adb shell input swipe 500 1700 500 300; sleep 2; toucher "Enregistrer le PDF"; sleep 4; toucher "SAVE|"; sleep 4
+F=$(adb shell find /sdcard/Download /sdcard/Documents -name "'*.pdf'" 2>/dev/null | head -1 | tr -d '\r'); echo "rapport : $F"; adb pull "$F" essai/etat.pdf; pdftoppm -r 80 -png essai/etat.pdf essai/pdf && cp essai/pdf-1.png essai/8-pdf.png && pdftotext essai/etat.pdf - | tr '\n' ' ' | grep -q "Essai Personne.*Ancienne punition" || { echo "ECHEC : PDF illisible"; exit 1; }
  grep -oE ' text="[^"]+"' essai/fin.xml | tr '\n' ' '; echo
 grep -qE "fausse ou expir|Pas de connexion" essai/fin.xml || { echo "ECHEC : réponse de GitHub non affichée"; exit 1; }
 adb shell dumpsys jobscheduler | grep -c "$P/.Partage" | sed 's/^/tâches de synchronisation : /'

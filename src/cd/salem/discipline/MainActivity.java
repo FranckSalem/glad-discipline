@@ -58,8 +58,8 @@ public class MainActivity extends Activity {
       java.io.FileInputStream in = new java.io.FileInputStream(rapport);
       java.io.OutputStream o = getContentResolver().openOutputStream(d.getData());
       try { byte[] b = new byte[8192]; for (int n; (n = in.read(b)) > 0; ) o.write(b, 0, n); } finally { in.close(); o.close(); }
-      js("toast('Rapport enregistré.')");
-    } catch (Exception e) { android.util.Log.e("Discipline", "rapport", e); js("toast(\"Le rapport n'a pas pu être enregistré.\")"); }
+      js("toast('Fichier enregistré.')");
+    } catch (Exception e) { android.util.Log.e("Discipline", "rapport", e); js("toast(\"Le fichier n'a pas pu être enregistré.\")"); }
   }
 
   static void change() { MainActivity m = vive; if (m != null) m.js("App.recharger()"); }
@@ -94,20 +94,21 @@ public class MainActivity extends Activity {
       catch (Coffre.MauvaisPasse e) { return "passe"; } catch (Exception e) { return "code"; }
     }
 
-    /** Écrit le rapport Excel, puis l'envoie à une application ou demande où l'enregistrer. */
+    /** Écrit le rapport Excel ou l'état de compte en PDF, puis l'envoie à une application ou demande où l'enregistrer. */
     @JavascriptInterface public boolean rapport(String spec, String nom, boolean envoyer) {
       try {
+        boolean pdf = nom.endsWith(".pdf"); String mime = pdf ? "application/pdf" : Fichiers.MIME;
         File d = new File(getCacheDir(), "rapports"); d.mkdirs();
         for (File v : d.listFiles()) v.delete();
         rapport = new File(d, nom);
         java.io.FileOutputStream o = new java.io.FileOutputStream(rapport);
-        try { Classeur.ecrire(new JSONObject(spec), o); } finally { o.close(); }
+        try { if (pdf) Etat.ecrire(MainActivity.this, new JSONObject(spec), o); else Classeur.ecrire(new JSONObject(spec), o); } finally { o.close(); }
         Uri u = new Uri.Builder().scheme("content").authority("cd.salem.discipline.fichiers").appendPath(nom).build();
         if (envoyer) {
-          Intent s = new Intent(Intent.ACTION_SEND).setType(Fichiers.MIME).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, nom).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+          Intent s = new Intent(Intent.ACTION_SEND).setType(mime).putExtra(Intent.EXTRA_STREAM, u).putExtra(Intent.EXTRA_SUBJECT, nom).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
           s.setClipData(ClipData.newRawUri("", u));
-          startActivity(Intent.createChooser(s, "Envoyer le rapport").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
-        } else startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(Fichiers.MIME).putExtra(Intent.EXTRA_TITLE, nom), 7);
+          startActivity(Intent.createChooser(s, "Envoyer").addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION));
+        } else startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(mime).putExtra(Intent.EXTRA_TITLE, nom), 7);
         return true;
       } catch (Exception e) { android.util.Log.e("Discipline", "rapport", e); return false; }
     }
