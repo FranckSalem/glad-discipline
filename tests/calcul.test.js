@@ -38,6 +38,6 @@ a.equal(C.jourPlus('2026-12-28', 7), '2027-01-04');
   Q.v = { k: 'cv', mid: 'm', n: 1200, c: 3 }; a.equal(q('2027-01').reste, 800); a.equal(q('2027-02').reste, 2800);
   Q.v.n = 5000; a.deepEqual(v(q('2027-01')), [['2027-01', 2000], ['2027-02', 2000], ['2027-03', 1000]]); a.equal(q('2027-01').avance, 3000); a.equal(q('2027-03').reste, 1000); a.equal(q('2027-03').avance, 0);
   Q.ct2 = { k: 'ct', fc: 1000, nb: 4, des: '2027-02', c: 4 }; a.deepEqual(v(q('2027-01')), [['2027-01', 2000], ['2027-02', 3000]]);
-  Q.m.c = new Date(2027, 1, 10).getTime(); a.deepEqual(v(q('2027-03')), [['2027-02', 4000], ['2027-03', 1000]]); Q.m.nc = 1; a.equal(q('2027-05').reste, 0); a.equal(C.caisseContrib(Q), 5000);
+  Q.m.c = new Date(2027, 1, 10).getTime(); a.deepEqual(v(q('2027-03')), [['2027-02', 4000], ['2027-03', 1000]]); Q.m.cd = '2027-01'; a.equal(C.contribution(Q, { id: 'm', ...Q.m }, '2027-01').mois[0].ym, '2027-01'); Q.m.nc = 1; a.equal(q('2027-05').reste, 0); a.equal(C.caisseContrib(Q), 5000);
   a.equal(C.moisPlus('2026-12', 1), '2027-01'); a.equal(C.moisPlus('2027-01', -1), '2026-12'); }
 console.log('calculs : tout est bon');

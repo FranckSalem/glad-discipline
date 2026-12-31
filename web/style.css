@@ -65,3 +65,4 @@ ol{padding-left:22px}ol li{margin:9px 0}
 #ouverture{position:fixed;inset:0;z-index:100;width:100%;height:100%;display:block;background:#000;touch-action:none;transition:opacity .6s}#ouverture.fin{opacity:0;pointer-events:none}
 .anc{gap:8px}.anc input{min-height:48px;padding:8px 6px;text-align:center;flex:none}.anc .petit{width:62px}.anc .moyen{width:92px}
 .mois{display:flex;align-items:center;margin:0 0 6px}.mois div{flex:1;text-align:center}.mois b{font:700 20px/1.2 Titre;display:block}.mois small{color:var(--doux);font-size:14px}.mois .rond{background:var(--carte);border:1.5px solid var(--trait)}.mois .rond:disabled{opacity:.35}.compte{text-align:center;margin-bottom:12px}
+.puce.plus{border-style:dashed;color:var(--vif-t)}.pale{opacity:.45}

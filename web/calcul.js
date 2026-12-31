@@ -69,7 +69,7 @@ const Calcul = (() => {
     const l = tarifs(R), v = vivants(R, 'cv').filter(x => x.mid === m.id).sort((a, b) => a.c - b.c), total = v.reduce((t, x) => t + x.n, 0), mois = [];
     let reste = total, k = l.length ? l[0].des : '';
     // Un membre ajouté plus tard contribue à partir du mois de son arrivée.
-    if (k && m.c > 1) { const d = new Date(m.c), a = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); if (a > k) k = a; }
+    if (k && m.cd) { if (m.cd > k) k = m.cd; } else if (k && m.c > 1) { const d = new Date(m.c), a = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); if (a > k) k = a; }
     if (k && !m.nc) for (let i = 0; i < 600 && (k <= ym || reste > 0); i++, k = moisPlus(k, 1)) { const D = tarif(l, k); if (!D) break; const p = Math.min(reste, D); reste -= p; mois.push({ ym: k, du: D, paye: p, reste: D - p }); }
     const som = (f, g) => mois.filter(f).reduce((t, x) => t + g(x), 0);
     return { mois, v, total, hors: !!m.nc, reste: som(x => x.ym <= ym, x => x.reste), retard: som(x => x.ym < ym, x => x.reste), avance: som(x => x.ym > ym, x => x.paye) + reste };
