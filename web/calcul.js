@@ -4,7 +4,11 @@
 const Calcul = (() => {
   const vivants = (R, k) => Object.keys(R).filter(i => R[i].k === k && !R[i].x).map(i => ({ id: i, ...R[i] }));
   const jourPlus = (iso, n) => { const [y, m, d] = iso.split('-').map(Number); return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10); };
-  const prix = R => vivants(R, 'p').sort((a, b) => b.c - a.c)[0]?.fc || 0;
+  const jourLocal = t => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); };
+  /** Les prix de la pile, du plus récent au plus ancien ; « des » : le jour où chacun commence. */
+  const lesPrix = R => vivants(R, 'p').map(p => ({ ...p, des: p.jour || jourLocal(p.c) })).sort((a, b) => a.des < b.des ? 1 : a.des > b.des ? -1 : b.c - a.c);
+  /** Prix de la pile ce jour-là, ou prix actuel sans jour. Avant le premier prix connu, c'est ce premier prix. */
+  const prix = (R, jour) => { const l = lesPrix(R); return ((jour ? l.find(p => p.des <= jour) : l[0]) || l[l.length - 1] || { fc: 0 }).fc; };
   const du = s => s.annule ? 0 : s.type === 'pile' ? s.qte * s.prix : s.type === 'fc' ? s.qte : 0;
   const valeur = v => v.type === 'pile' ? v.n * v.val : v.n;
   /** Comptes des punitions par membre. Ce qu'un membre donne en trop devient son avance : elle paie ses dettes restantes et
@@ -35,6 +39,12 @@ const Calcul = (() => {
   /** Une pile donnée vaut le prix fixé le jour de la sanction ; pour une dette en francs, le prix du jour. */
   const valPile = (R, s) => s.type === 'pile' ? s.prix : prix(R);
   const pilesUtiles = (R, dettes) => dettes.reduce((t, d) => t + Math.ceil(d.st.reste / valPile(R, d)), 0);
+  /** Les piles encore à donner, comme un stock : un lot par prix, le plus ancien d'abord. */
+  function lots(R, dettes) {
+    const L = [];
+    dettes.filter(d => d.st.reste > 0 && valPile(R, d) > 0).sort((a, b) => a.jour < b.jour ? -1 : a.jour > b.jour ? 1 : a.c - b.c).forEach(d => { const p = valPile(R, d); let l = L.find(x => x.prix === p); if (!l) L.push(l = { prix: p, n: 0, fc: 0 }); l.n += Math.ceil(d.st.reste / p); l.fc += d.st.reste; });
+    return L;
+  }
   /** Répartit un versement sur les dettes, dans l'ordre reçu. En francs, l'excédent reste noté sur la dernière. */
   function repartir(R, dettes, type, n) {
     const out = [];
@@ -75,6 +85,6 @@ const Calcul = (() => {
     return { mois, v, total, hors: !!m.nc, reste: som(x => x.ym <= ym, x => x.reste), retard: som(x => x.ym < ym, x => x.reste), avance: som(x => x.ym > ym, x => x.paye) + reste };
   }
   const caisseContrib = R => vivants(R, 'cv').reduce((t, x) => t + x.n, 0);
-  return { vivants, jourPlus, prix, du, valeur, situation, avance, valPile, pilesUtiles, repartir, avertis, bilan, moisPlus, tarifs, tarif, contribution, caisseContrib };
+  return { vivants, jourPlus, prix, lesPrix, du, valeur, situation, avance, valPile, pilesUtiles, lots, repartir, avertis, bilan, moisPlus, tarifs, tarif, contribution, caisseContrib };
 })();
 if (typeof module !== 'undefined') module.exports = Calcul;

@@ -40,4 +40,11 @@ a.equal(C.jourPlus('2026-12-28', 7), '2027-01-04');
   Q.ct2 = { k: 'ct', fc: 1000, nb: 4, des: '2027-02', c: 4 }; a.deepEqual(v(q('2027-01')), [['2027-01', 2000], ['2027-02', 3000]]);
   Q.m.c = new Date(2027, 1, 10).getTime(); a.deepEqual(v(q('2027-03')), [['2027-02', 4000], ['2027-03', 1000]]); Q.m.cd = '2027-01'; a.equal(C.contribution(Q, { id: 'm', ...Q.m }, '2027-01').mois[0].ym, '2027-01'); Q.m.nc = 1; a.equal(q('2027-05').reste, 0); a.equal(C.caisseContrib(Q), 5000);
   a.equal(C.moisPlus('2026-12', 1), '2027-01'); a.equal(C.moisPlus('2027-01', -1), '2026-12'); }
+// Prix géré comme un stock : 800 puis 1 000
+{ const Q = { m: { k: 'm', nom: 'A', c: 1 }, p1: { k: 'p', fc: 800, jour: '2027-01-01', c: 1 }, p2: { k: 'p', fc: 1000, jour: '2027-01-10', c: 2 } }, d = () => ['s1', 's2'].map(id => ({ id, ...Q[id], st: C.situation(Q, { id, ...Q[id] }, '2027-01-12') }));
+  a.deepEqual(['2026-12-01', '2027-01-01', '2027-01-09', '2027-01-10', undefined].map(j => C.prix(Q, j)), [800, 800, 800, 1000, 1000]);
+  Q.s1 = { k: 's', mid: 'm', type: 'pile', qte: 3, prix: C.prix(Q, '2027-01-05'), jour: '2027-01-05', delai: 7, c: 3 }; Q.s2 = { k: 's', mid: 'm', type: 'pile', qte: 2, prix: C.prix(Q, '2027-01-11'), jour: '2027-01-11', delai: 7, c: 4 };
+  a.deepEqual(C.lots(Q, d()), [{ prix: 800, n: 3, fc: 2400 }, { prix: 1000, n: 2, fc: 2000 }]);
+  C.repartir(Q, d(), 'fc', 2900).forEach((v, i) => { Q['v' + i] = { k: 'v', c: 5 + i, ...v }; }); a.deepEqual(d().map(x => x.st.reste), [0, 1500]); a.deepEqual(C.lots(Q, d()), [{ prix: 1000, n: 2, fc: 1500 }]);
+  Q.p3 = { k: 'p', fc: 5000, jour: '2027-01-12', c: 9 }; a.deepEqual(d().map(x => x.st.du), [2400, 2000]); }
 console.log('calculs : tout est bon');

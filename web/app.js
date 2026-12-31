@@ -59,6 +59,8 @@ function pile(part, coul, cls = 'pile') {
   return `<svg class="${cls}" viewBox="0 0 22 38" aria-hidden="true"><rect x="7.500" y="0" width="7" height="4" rx="1.500" fill="${coul}"/><rect x="1.250" y="4.250" width="19.500" height="32.500" rx="5" fill="none" stroke="${coul}" stroke-width="2.500"/><rect x="4" y="7" width="14" height="27" rx="2.500" fill="var(--vide)" opacity=".55"/>${h ? `<rect x="4" y="${35 - h}" width="14" height="${Math.max(3, h - 1)}" rx="2.500" fill="${coul}"/>` : ''}</svg>`;
 }
 const pileS = s => pile(s.st.regle ? 1 : s.st.du ? s.st.garde / s.st.du : 0, s.annule ? 'var(--doux)' : s.st.regle ? 'var(--vert)' : s.st.retard ? 'var(--rouge)' : 'var(--ambre)');
+/** « 5 piles à 800 FC » : une punition en piles garde toujours le prix du jour où elle a été donnée. */
+const punPrix = s => punition(s) + (s.type === 'pile' && s.prix ? ' à ' + fc(s.prix) : '');
 const punition = s => s.type === 'pile' ? piles(s.qte) : s.type === 'fc' ? fc(s.qte) : s.autre;
 function etiquette(s) {
   if (s.annule) return ['', 'Annulée'];
@@ -67,7 +69,7 @@ function etiquette(s) {
 }
 function ligneS(s, avecNom = true) {
   const [c, t] = etiquette(s);
-  return `<button class="ligne" data-a="sanction" data-v="${s.id}">${pileS(s)}<div class="m"><b>${esc(avecNom ? nom(s.mid) : s.motif)}</b><small>${esc(avecNom ? s.motif : punition(s) + ' · ' + jm(s.jour))}</small>${!avecNom && s.st.garde && s.st.reste ? `<small class="t-v">${fc(s.st.garde)} payés sur ${fc(s.st.du)}</small>` : ''}${mention(s)}</div>
+  return `<button class="ligne" data-a="sanction" data-v="${s.id}">${pileS(s)}<div class="m"><b>${esc(avecNom ? nom(s.mid) : s.motif)}</b><small>${esc(avecNom ? s.motif : punPrix(s) + ' · ' + jm(s.jour))}</small>${!avecNom && s.st.garde && s.st.reste ? `<small class="t-v">${fc(s.st.garde)} payés sur ${fc(s.st.du)}</small>` : ''}${mention(s)}</div>
   <div class="d">${s.st.regle ? esc(s.type === 'autre' ? '' : punition(s)) : s.type === 'autre' ? esc(s.autre) : fc(s.st.reste)}<small class="${c}">${t}</small></div></button>`;
 }
 const vide = (t, x, b = '') => `<div class="carte vide"><h3>${t}</h3><p class="doux">${x}</p>${b}</div>`;
@@ -132,10 +134,10 @@ function totalMembres(l) {
 }
 /** Le tableau en haut du dossier : punitions, contribution, total. */
 function tableau(mid, l, co) {
-  const som = k => l.reduce((t, s) => t + s.st[k], 0), avec = co && !co.hors, cd = avec ? co.mois.filter(k => k.ym <= moisC()).reduce((t, k) => t + k.du, 0) : 0, cr = avec ? co.reste : 0, q = equiv(l.filter(s => !s.st.regle));
+  const som = k => l.reduce((t, s) => t + s.st[k], 0), avec = co && !co.hors, cd = avec ? co.mois.filter(k => k.ym <= moisC()).reduce((t, k) => t + k.du, 0) : 0, cr = avec ? co.reste : 0, q = C.lots(R, l.filter(s => !s.st.regle)).map((x, i) => `${i ? '' : 'reste '}${piles(x.n)} à ${fc(x.prix)}`).join('<br>');
   const li = (t, d, r, c = '', x = '') => `<tr class="${c}"><td>${t}${x ? `<small>${x}</small>` : ''}</td><td>${nb(d)}</td><td>${nb(d - r)}</td><td class="${r ? 't-r' : 't-v'}">${nb(r)}</td></tr>`;
   const note = !co ? 'Montant pas encore fixé' : co.hors ? 'Ne participe pas' : !cd ? 'Commence en ' + moisN(C.tarifs(R)[0].des) : moisC() > ceMois() ? maj(moisN(moisC())) : co.avance ? fc(co.avance) + ' d\'avance' : '';
-  return `<table class="tab parts"><tr><th>En FC</th><th>Dû</th><th>Payé</th><th>Reste</th></tr>${li('Punitions', som('du'), som('reste'), '', q.replace(' ou ', 'reste '))}${li(LCh(), cd, cr, '', note)}${li('Total', som('du') + cd, som('reste') + cr, 'tot')}</table>`;
+  return `<table class="tab parts"><tr><th>En FC</th><th>Dû</th><th>Payé</th><th>Reste</th></tr>${li('Punitions', som('du'), som('reste'), '', q)}${li(LCh(), cd, cr, '', note)}${li('Total', som('du') + cd, som('reste') + cr, 'tot')}</table>`;
 }
 P.membres = () => {
   const b = C.bilan(R, auj()), l = membres();
@@ -145,11 +147,12 @@ P.membres = () => {
     : vide('Aucun membre', 'Ajoutez les chantres et les musiciens pour commencer.', chef() ? '<button class="btn vif" data-a="fmembre">Ajouter un membre</button>' : '')}</section>`;
 };
 P.regles = () => {
-  const l = V('r').sort((a, b) => a.art - b.art || a.o - b.o), h = V('p').sort((a, b) => b.c - a.c);
+  const l = V('r').sort((a, b) => a.art - b.art || a.o - b.o), h = C.lesPrix(R), S = V('s').map(s => ({ ...s, st: st(s) })).filter(s => s.type === 'pile' && s.st.reste > 0), lots = C.lots(R, S);
   return `<header><div class="top"><h1>Règlement</h1>${chef() ? `<button class="rond" data-a="fregle" aria-label="Ajouter une règle">${ic('plus')}</button>` : ''}</div></header>
   ${ROI ? `<section><button class="btn vif large" style="margin:0" data-a="roi" data-v="">${ic('regles')}Lire le règlement complet</button></section>` : ''}
-  <section><h2>Prix de la pile alcaline ${chef() ? '<button class="lien" data-a="prix">Modifier</button>' : ''}</h2><div class="carte">${h.length ? h.slice(0, 4).map((p, i) => `<div class="ligne"><div class="m"><b>${fc(p.fc)}</b><small>${i ? 'Ancien prix' : 'Prix actuel'}, fixé le ${jmT(p.c)}${p.par ? ' par ' + esc(p.par) : ''}</small></div></div>`).join('') : '<p class="ligne doux">Pas encore fixé.</p>'}</div>
-  <p class="doux" style="margin:0 4px">Une sanction garde le prix du jour où elle a été donnée.</p></section>
+  <section><h2>Prix de la pile alcaline ${chef() ? '<button class="lien" data-a="prix">Modifier</button>' : ''}</h2><div class="carte">${h.length ? h.slice(0, 4).map((p, i) => `<div class="ligne"><div class="m"><b>${fc(p.fc)}</b><small>${i ? 'Ancien prix' : 'Prix actuel'}, depuis le ${jm(p.des)}${p.par ? ' par ' + esc(p.par) : ''}</small></div></div>`).join('') : '<p class="ligne doux">Pas encore fixé.</p>'}</div>
+  <p class="doux" style="margin:0 4px">Une sanction garde le prix du jour où elle a été donnée. Changer le prix ne modifie rien de ce qui est déjà enregistré.</p></section>
+  ${lots.length ? `<section><h2>Piles encore à payer</h2><div class="carte">${lots.map((x, i) => `<div class="ligne"><div class="m"><b>${piles(x.n)} à ${fc(x.prix)}</b><small>${lots.length > 1 ? i ? 'Ensuite' : 'Le plus ancien prix, à payer d\'abord' : 'Punitions en piles non payées'}</small></div><div class="d">${fc(x.fc)}</div></div>`).join('')}</div></section>` : ''}
   <section><h2>Punitions prévues</h2>${chef() ? '<p class="doux" style="margin:-4px 4px 10px">Touchez une règle pour la modifier. Le + en haut en ajoute une. Les sanctions déjà données ne changent pas.</p>' : ''}<div class="carte">${l.map(r => `<button class="ligne" ${chef() ? `data-a="fregle" data-v="${r.id}"` : ''}><div class="m"><b>${esc(r.titre)}</b><small>${r.art ? 'Article ' + esc(r.art) : 'Sans article'}${r.av ? ' · après ' + pl(r.av, 'avertissement') : ''}</small>${mention(r)}</div><div class="d">${r.type === 'libre' ? '<small>À fixer</small>' : esc(punition(r))}</div></button>`).join('')}</div></section>`;
 };
 
@@ -164,8 +167,11 @@ const typePun = libre => puces('type', [['pile', 'Piles'], ['fc', 'Francs'], ['a
 const quantite = () => F.type === 'pile' ? pas('qte', 'Nombre de piles') : F.type === 'fc' ? '<div>' + montant('mt', 'Montant en francs') + '</div>' : F.type === 'autre' ? '<div>' + champ('autre', 'Punition', 'placeholder="Ex. : ne chante pas dimanche"') + '</div>' : '<div></div>';
 
 const f = {};
+/** Prix de la pile pour la punition en cours de saisie : le sien si elle existe déjà, sinon celui du jour de l'annonce. */
+const prixPun = () => (F.id && R[F.id].prix) || C.prix(R, F.jour || auj());
+const resPrix = () => { const px = prixPun(), act = C.prix(R); return `<b>${px ? fc(F.qte * px) : 'Prix de la pile manquant'}</b><span class="doux">${px ? `par personne, à ${fc(px)} la pile${px !== act ? `. C'est ${F.id ? 'son prix d\'origine' : 'le prix au ' + jm(F.jour)} ; le prix actuel est ${fc(act)}.` : ''}` : 'Fixez-le dans l\'onglet Règlement.'}</span>`; };
 f.sanction = () => {
-  const l = V('r').sort((a, b) => a.art - b.art || a.o - b.o), r = F.rid && R[F.rid], px = F.id ? R[F.id].prix || C.prix(R) : C.prix(R), un = F.mids.length === 1, av = r && r.av && un ? C.avertis(R, F.mids[0], F.rid) : 0;
+  const l = V('r').sort((a, b) => a.art - b.art || a.o - b.o), r = F.rid && R[F.rid], px = prixPun(), un = F.mids.length === 1, av = r && r.av && un ? C.avertis(R, F.mids[0], F.rid) : 0;
   const dj = F.fixe ? dettes(F.mids[0]) : [];
   let h = tete(F.id ? 'Modifier la sanction' : F.fixe ? 'Nouvelle punition' : 'Nouvelle sanction');
   if (F.fixe) h += `<div class="res" style="margin-top:4px"><b>${esc(nom(F.mids[0]))}</b><span class="doux">${dj.length ? `Doit déjà ${fc(dj.reduce((t, s) => t + s.st.reste, 0))}, pour ${pl(dj.length, 'punition')}. Celle-ci s'ajoute.` : 'Ne doit rien en ce moment.'}</span></div>`;
@@ -177,7 +183,7 @@ f.sanction = () => {
   if (r && r.av && !F.id) h += `<div class="res a"><b>${un ? pl(av, 'avertissement') + ' sur ' + r.av : pl(r.av, 'avertissement') + ' avant la sanction'}</b><span class="doux">${un ? av >= r.av ? 'Le nombre est atteint : la sanction peut être donnée.' : 'Le règlement prévoit d\'abord un avertissement.' : 'Vérifiez chaque personne.'}</span>
     <button class="btn large" style="margin-top:12px" data-a="avertir">Donner un avertissement</button></div>`;
   if (F.libre || r || F.id) h += `${F.libre || F.id || r.type === 'libre' ? `<div class="lab">Punition</div>${typePun()}` : ''}<div class="deux">${quantite()}${pas('delai', 'Délai en jours', 0, 90)}</div>${champ('jour', 'Annoncée le', `type="date" max="${auj()}"`)}
-    ${F.type === 'pile' ? `<div class="res"><b>${px ? fc(F.qte * px) : 'Prix de la pile manquant'}</b><span class="doux">${px ? `par personne, à ${fc(px)} la pile` : 'Fixez-le dans l\'onglet Règlement.'}</span></div>` : ''}`;
+    ${F.type === 'pile' ? `<div class="res" id="resPrix">${resPrix()}</div>` : ''}`;
   if (!F.id && (F.libre || r) && F.type !== 'autre') { const a = F.mids.map(m => [m, C.avance(R, m)]).filter(x => x[1]); if (a.length) h += `<div class="res v"><b>Avance disponible</b><span class="doux">${a.map(([m, n]) => esc(nom(m)) + ' : ' + fc(n)).join(', ')}. Elle sera déduite toute seule.</span></div>`; }
   return h + err() + `<button class="btn vif large" data-a="okSanction">${F.id ? 'Enregistrer' : F.mids.length > 1 ? 'Sanctionner ' + F.mids.length + ' personnes' : F.fixe ? 'Enregistrer la punition' : 'Sanctionner'}</button>${F.id ? '' : '<button class="btn large" style="margin-top:10px" data-a="okSanction" data-v="encore">Enregistrer et en ajouter une autre</button>'}`;
 };
@@ -197,7 +203,7 @@ const resultat = () => {
       : `<div class="res v"><b>Le compte est bon</b><span class="doux">La dette est soldée.</span></div>`;
 };
 const detailPaye = () => { const q = repartition(), choisi = F.sid !== 'tout'; return dettes(F.mid).map(s => { const x = q.recu(s.id), re = Math.max(0, s.st.reste - x), hors = choisi && s.id !== F.sid;
-  return `<button class="ligne ${hors ? 'pale' : ''}" data-a="cible" data-v="${s.id}">${pile((s.st.du - re) / s.st.du, !re ? 'var(--vert)' : s.st.retard ? 'var(--rouge)' : 'var(--ambre)')}<div class="m"><b>${esc(s.motif)}</b><small>${punition(s)} · ${jm(s.jour)}</small></div><div class="d">${re ? fc(re) : 'Soldée'}${x ? `<small class="t-v">+ ${fc(Math.min(x, s.st.reste))}</small>` : ''}</div></button>`; }).join(''); };
+  return `<button class="ligne ${hors ? 'pale' : ''}" data-a="cible" data-v="${s.id}">${pile((s.st.du - re) / s.st.du, !re ? 'var(--vert)' : s.st.retard ? 'var(--rouge)' : 'var(--ambre)')}<div class="m"><b>${esc(s.motif)}</b><small>${punPrix(s)} · ${jm(s.jour)}</small></div><div class="d">${re ? fc(re) : 'Soldée'}${x ? `<small class="t-v">+ ${fc(Math.min(x, s.st.reste))}</small>` : ''}</div></button>`; }).join(''); };
 const ajoutPun = () => chef() ? `<button class="btn large" style="margin-top:10px" data-a="nouvellePour">${ic('plus')}Ajouter une punition</button>` : '';
 f.payer = () => {
   if (!F.mid) {
@@ -274,7 +280,7 @@ f.fmembre = () => tete(F.id ? 'Modifier le membre' : 'Nouveau membre') + champ('
   + (F.id ? `<button class="btn rouge large" style="margin-top:10px" data-a="retirerMembre">${F.sur ? 'Confirmer le retrait' : 'Retirer du groupe'}</button>` : '');
 f.fregle = () => tete(F.id ? 'Modifier la règle' : 'Nouvelle règle') + champ('titre', 'Ce qui est puni') + `<div class="deux"><div>${champ('art', 'Article <i>facultatif</i>', 'inputmode="numeric"')}</div>${pas('av', 'Avertissements', 0, 9)}</div><div class="lab">Punition</div>${typePun(true)}<div class="deux">${quantite()}${pas('delai', 'Délai en jours', 0, 90)}</div>${err()}<button class="btn vif large" data-a="okRegle">Enregistrer</button>`
   + (F.id ? `<button class="btn rouge large" style="margin-top:10px" data-a="retirerRegle">${F.sur ? 'Confirmer le retrait' : 'Retirer la règle'}</button>` : '');
-f.prix = () => tete('Prix de la pile') + montant('mt', "Prix d'une pile alcaline, en francs") + `<p class="doux" style="margin-top:10px">Le nouveau prix vaut pour les prochaines sanctions. Les dettes déjà notées gardent leur ancien prix.</p>${err()}<button class="btn vif large" data-a="okPrix">Enregistrer</button>`;
+f.prix = () => tete('Prix de la pile') + montant('mt', "Nouveau prix d'une pile alcaline, en francs") + champ('jour', 'Valable depuis le', `type="date" max="${auj()}"`) + `<p class="doux" style="margin-top:10px">Les punitions déjà enregistrées gardent leur ancien prix. Le nouveau prix sert pour les punitions annoncées à partir de cette date.</p>${err()}<button class="btn vif large" data-a="okPrix">Enregistrer</button>`;
 f.reglages = () => tete('Réglages') + `<div class="carte"><div class="ligne"><div class="m"><b>${esc(cf.nom)}</b><small>${chef() ? 'Responsable' : 'Caisse : encaisse seulement'}</small></div><button class="lien" data-a="fmoi">Changer le nom</button></div>
   <div class="ligne"><div class="m"><b>Partage entre téléphones</b><small>${cf.jeton ? esc(cf.depot) : 'Pas encore activé'}</small>${etatSync.err ? `<small class="t-a">${esc(etatSync.err)}</small>` : etatSync.t ? `<small>À jour le ${jmT(etatSync.t)}</small>` : ''}</div>${cf.jeton ? '<button class="lien" data-a="sync">Actualiser</button>' : ''}</div></div>
   ${chef() ? cf.jeton ? '<button class="btn vif large" style="margin:4px 0 0" data-a="inviter">Inviter un téléphone</button><button class="btn large" style="margin-top:10px" data-a="fpartage">Modifier la clé GitHub</button>' : '<button class="btn vif large" style="margin:4px 0 0" data-a="fpartage">Activer le partage</button>' : ''}
@@ -352,7 +358,7 @@ const faute = m => { F.err = m; refaire(); const e = $('.err[role]'); if (e) e.s
 let tm; function toast(t) { const e = $('#toast'); e.textContent = t; e.classList.add('vu'); clearTimeout(tm); tm = setTimeout(() => e.classList.remove('vu'), 3200); }
 
 /* ---------- Messages ---------- */
-const resteTxt = s => s.type === 'autre' ? s.autre : fc(s.st.reste) + (s.st.garde ? ' (reste)' : s.type === 'pile' ? ' ou ' + piles(s.qte) : '');
+const resteTxt = s => s.type === 'autre' ? s.autre : fc(s.st.reste) + (s.st.garde ? ' (reste)' : s.type === 'pile' ? ' ou ' + piles(s.qte) + (s.prix !== C.prix(R) ? ' à ' + fc(s.prix) : '') : '');
 function message(t) {
   const b = C.bilan(R, auj());
   if (t === 'rappel') { const s = { ...sanction(F.id) }; s.st = st(s);
@@ -496,7 +502,7 @@ const A = {
     if (!F.id && !F.libre && !F.rid) return faute('Choisissez la règle, ou « Décision du disciplinaire ».');
     if ((F.libre || F.id) && !F.motif.trim()) return faute('Écrivez le motif.');
     if (!punitionOk()) return;
-    const prix = (F.id && R[F.id].prix) || C.prix(R);
+    const prix = prixPun();
     if (F.type === 'pile' && !prix) return faute("Fixez d'abord le prix de la pile, dans l'onglet Règlement.");
     if (!F.jour || F.jour > auj()) return faute("La date d'annonce n'est pas valable.");
     const s = { type: F.type, qte: F.type === 'autre' ? 0 : F.qte, autre: F.type === 'autre' ? F.autre.trim() : '', prix, delai: F.delai, jour: F.jour, motif: F.libre || F.id ? F.motif.trim() : R[F.rid].titre + (F.precis.trim() ? ' : ' + F.precis.trim() : '') }, o = {};
@@ -555,8 +561,8 @@ const A = {
     if (poser({ [F.id || uid('r')]: { k: 'r', titre: F.titre.trim(), art: String(F.art).trim(), type: F.type, qte: F.type === 'autre' ? 0 : F.qte, autre: F.type === 'autre' ? F.autre.trim() : '', av: F.av, delai: F.delai, o: R[F.id]?.o ?? 99 } })) { fermer(); toast('Règle enregistrée.'); }
   },
   retirerRegle: () => { if (!F.sur) { F.sur = 1; return refaire(); } if (poser({ [F.id]: { x: 1 } })) { fermer(); toast('Règle retirée.'); } },
-  prix: () => feuille('prix', { mt: C.prix(R) ? String(C.prix(R)) : '' }),
-  okPrix: () => { const n = entier(F.mt); if (!n) return faute('Écrivez le prix en francs.'); if (n === C.prix(R)) return fermer(); if (poser({ [uid('p')]: { k: 'p', fc: n } })) { fermer(); toast('Nouveau prix : ' + fc(n) + '.'); } },
+  prix: () => feuille('prix', { mt: C.prix(R) ? String(C.prix(R)) : '', jour: auj() }),
+  okPrix: () => { const n = entier(F.mt); if (!n) return faute('Écrivez le prix en francs.'); if (!F.jour || F.jour > auj()) return faute("La date n'est pas valable."); if (n === C.prix(R, F.jour)) return fermer(); if (poser({ [uid('p')]: { k: 'p', fc: n, jour: F.jour } })) { fermer(); toast('Nouveau prix : ' + fc(n) + '.'); } },
   partager: v => Native.partager(message(v), true),
   fmoi: () => feuille('fmoi', { nom: cf.nom }), okMoi: () => { if (!F.nom.trim()) return faute('Écrivez votre nom.'); regler({ nom: F.nom.trim() }); fermer(); },
   fpartage: () => feuille('fpartage', { depot: cf.depot || 'FranckSalem/glad-discipline', jeton: '', passe: cf.passe || motDePasse() }),
@@ -592,7 +598,7 @@ document.addEventListener('click', e => {
   if (e.target.id === 'sheet') return F.f !== 'anciennes' && fermer(); // une longue saisie ne se perd pas d'un toucher à côté
   const b = e.target.closest('[data-a]'); if (b) A[b.dataset.a](b.dataset.v, b);
 });
-document.addEventListener('input', e => { const k = e.target.dataset.c; if (!k || !F) return; F[k] = e.target.value; if (F.f === 'payer' && k === 'mt') { $('#res').innerHTML = resultat(); $('#detailPaye').innerHTML = detailPaye(); } if (F.f === 'roi') $('#roi').innerHTML = texteRoi(); if (F.f === 'cpayer' && k === 'mt') $('#suite').innerHTML = suiteContrib(); if (F.f === 'ftarif') $('#totTarif').innerHTML = totalTarif(); if (F.f === 'anciennes') $('#totAnc').innerHTML = totalAnc(); if (F.f === 'rapport') { const p = bornes(); $('#apercu').innerHTML = apercu(p[0] && p[1] && p[0] <= p[1] ? Rapport.choisir(R, p[0], p[1], auj()) : null, p); } });
+document.addEventListener('input', e => { const k = e.target.dataset.c; if (!k || !F) return; F[k] = e.target.value; if (F.f === 'payer' && k === 'mt') { $('#res').innerHTML = resultat(); $('#detailPaye').innerHTML = detailPaye(); } if (F.f === 'sanction' && k === 'jour' && $('#resPrix')) $('#resPrix').innerHTML = resPrix(); if (F.f === 'roi') $('#roi').innerHTML = texteRoi(); if (F.f === 'cpayer' && k === 'mt') $('#suite').innerHTML = suiteContrib(); if (F.f === 'ftarif') $('#totTarif').innerHTML = totalTarif(); if (F.f === 'anciennes') $('#totAnc').innerHTML = totalAnc(); if (F.f === 'rapport') { const p = bornes(); $('#apercu').innerHTML = apercu(p[0] && p[1] && p[0] <= p[1] ? Rapport.choisir(R, p[0], p[1], auj()) : null, p); } });
 const App = {
   theme, retour: () => { if (Ouverture.passer()) return true; if (!$('#sheet').hidden) { fermer(); return true; } if (!cf.nom && F && F.etape !== 'debut') { A.etape('debut'); return true; } if (cf.nom && page !== 'accueil') { A.page('accueil'); return true; } return false; },
   recharger: () => { lire(); if (cf.nom) dessiner(); }, revenir: () => { App.recharger(); theme(); synchroniser(); },
